@@ -1,3 +1,5 @@
 CLAUDE.md
 .claude/
 .DS_Store
+# full-size character art (sources); the site uses the web cut-outs in assets/poses/
+assets/me-*.png
