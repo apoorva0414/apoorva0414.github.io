@@ -52,13 +52,13 @@ function measure() {
       s.classList.remove('scrolls', 'long'); s.style.fontSize = '';
       if (j <= VIEW && (s.offsetHeight > innerHeight * .47 || s.matches('.wide,.two'))) s.classList.add('long');
       const over = () => { s.style.maxHeight = 'none'; const full = s.offsetHeight; s.style.maxHeight = ''; return full > s.offsetHeight + 2 || j > VIEW && s.scrollHeight > s.clientHeight + 2; };
-      for (const px of [17, 16, 15, 14]) { if (!over()) break; s.style.fontSize = px + 'px'; }
-      if (over()) s.classList.add('scrolls');
+      for (const px of tall && j < VIEW ? [17, 16, 15] : [17, 16, 15, 14]) { if (!over()) break; s.style.fontSize = px + 'px'; }
+      if (over()) { s.classList.add('scrolls'); if (tall && j < VIEW) s.style.fontSize = '16px'; }          // it scrolls anyway, so keep the words a good size
       const top = 1 - (s.offsetHeight + 112) / innerHeight;             // portrait: how much sky is left above the words
       sky[j] = top; room[j] = Math.min(.31, Math.max(.13, top - .13));
     };
-    s.classList.remove('inline'); fit();
-    if (h && tall && sky[j] < .31) { s.classList.add('inline'); fit(); }          // no sky left for photos on the post: they go in with the words
+    const pics = s.querySelector('.pictures'); s.classList.remove('inline'); if (pics && h) s.append(pics); fit();
+    if (h && tall && sky[j] < .31) { s.classList.add('inline'); s.querySelector('h2').after(pics); if (!pics.querySelector('.on')) pics.firstElementChild?.classList.add('on'); fit(); }          // no sky left for photos on the post: they go under the heading, one at a time
     if (h) {                                                             // the room the photos may take: left, right and bottom, from 0 to 1
       const col = [...s.querySelectorAll('.col')], R = e => e.getBoundingClientRect(), W = innerWidth, words = R(s);
       h.free = tall ? [.04, .96, words.top / innerHeight - .012] : col.length > 1 ? [R(col[0]).right / W + .012, R(col[1]).left / W - .012, .87] : words.left < W * .3 ? [words.right / W + .03, .975, .87] : [.025, words.left / W - .03, .87];
@@ -67,6 +67,13 @@ function measure() {
     s.classList.remove('measuring'); s.hidden = was;
   });
 }
+/* Photos under a heading take turns, at the same pace as the prints on the posts */
+setInterval(() => {
+  if (!walkMode() || walking || jumping || home || document.hidden || panel()) return;
+  const all = [...stops[at()].querySelectorAll('.pictures>*')]; if (all.length < 2 || !stops[at()].classList.contains('inline')) return;
+  const n = all.findIndex(e => e.classList.contains('on')), next = all[(n + 1) % all.length]; if (next.tagName === 'IMG' && !next.complete) return;
+  all[n]?.classList.remove('on'); next.classList.add('on');
+}, 4000);
 /* Keyboard users can tab into a text that needs scrolling */
 const tabbable = () => stops.forEach(s => s.classList.contains('scrolls') ? s.tabIndex = 0 : s.removeAttribute('tabindex'));
 
@@ -332,7 +339,7 @@ form.addEventListener('submit', async e => {
 /* ---------- Without 3D: an ordinary page with all the words ---------- */
 function plain() {
   const n = at(), was = walkMode(); root.classList.remove('walk', 'athome'); $('world').remove(); $('home').hidden = false; dark.remove(); loaded(); walking = settling = jumping = false;
-  stops.forEach(s => { s.hidden = false; s.style.cssText = ''; s.classList.remove('scrolls', 'long', 'inline'); s.removeAttribute('tabindex'); });
+  stops.forEach(s => { s.hidden = false; s.style.cssText = ''; s.classList.remove('scrolls', 'long', 'inline'); s.removeAttribute('tabindex'); const pics = hung.some(h => h.box === s) && s.querySelector('.pictures'); if (pics) s.append(pics); });
   document.querySelectorAll('.step').forEach(b => b.hidden = true); $('veil').remove();
   const seen = () => { let n = -1; stops.forEach((s, j) => { if (s.getBoundingClientRect().top < innerHeight * .5) n = j; }); if (scrollY + innerHeight > document.body.scrollHeight - 4) n = LAST; mark(n); };
   addEventListener('scroll', seen, {passive: true}); seen();

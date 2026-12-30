@@ -245,7 +245,8 @@ const HOOK = 1.40, LOW = .70;                 // the heights photos hang between
 function gaze(j, out) {
   lampAt(j, out); const h = photosAt(j), shownHere = h && !h.box.classList.contains('inline'), d = back(j), x = out.x + (shownHere ? (side(j) < 0 ? -.28 : .28) : 0), floor = out.y - 1.7;
   if (cam.aspect < 1) {
-    if (!shownHere) return out.add(V(0, -(1 - 2 * room[j]) * 2.3 * d / 4.5, 0));
+    /* No sky left above the words: the lantern moves to the edge of the screen, its post beyond it, so it never shines behind the heading */
+    if (!shownHere) return out.add(V(room[j] < .16 ? (side(j) < 0 ? 1 : -1) * d * tanV() * cam.aspect * .93 : 0, -(1 - 2 * room[j]) * 2.3 * d / 4.5, 0));
     const top = .085, half = d * tanV(), have = Math.max(.1, above[j] - top) * 2 * half, low = Math.min(.50, Math.max(.34, 2.24 - have)), high = Math.min(2.3, low + have), mid = floor + (low + high) / 2;
     return out.set(x, mid - (1 - (top + above[j])) * half, out.z);
   }
