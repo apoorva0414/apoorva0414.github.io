@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#081120">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Jost:wght@400;500&family=Caveat:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Jost:wght@400;500&family=Caveat:wght@500&family=Cormorant+Garamond:wght@500&display=swap">
 <script>
 /* Two ways to read this page. "walk" is the 3D forest. Without that class it is an ordinary scrolling page
    with every word on it: that is what people get if 3D can't load or they prefer reduced motion.
@@ -23,149 +23,133 @@
 })();
 </script>
 <link rel="stylesheet" href="trail.css">
-<noscript><style>#bar,#back,#mail,#marker,#map,#shut,.closer,#contact button,#still button{display:none!important}#cv,#touch{display:block;position:static;margin:0 auto 60px;max-height:none}</style></noscript>
+<noscript><style>#bar,#back,#mail,#marker,#map,#shut,.closer,.act,#peek,#hello{display:none!important}#cv,#touch{display:block;position:static;margin:0 auto 60px;max-height:none}</style></noscript>
 </head>
 <body>
 <canvas id="world" aria-hidden="true"></canvas><div class="edge" aria-hidden="true"></div>
 
-<!-- Each section is one stop on the trail, in walking order. The career words live here; everything still to fill in is in content.js. -->
-<main>
-<section class="stop soft" id="name" data-title="The start">
+<!-- The home page: the forest with its lamp out. The button lights the lamp, and the walk begins at The spark. -->
+<header id="home">
   <h1>Apoorva <em>Kushwaha</em></h1>
-  <p>From writing the code to shaping the brief. Here’s the climb.</p>
-</section>
+  <p class="line">I started out writing code. Now I want to help decide what it’s for.</p>
+  <div class="hi">
+    <p class="me"><span>I am an engineer and NUS MBA with eight years in enterprise technology.</span> <span>I’m moving into consulting to connect business needs with what technology can do.</span></p>
+    <p class="act"><button class="gold" id="light">See how I got here</button><button id="brief">The 10-second version</button></p>
+  </div>
+  <img src="photos/home.jpg" alt="Apoorva Kushwaha" width="1017" height="1130" fetchpriority="high">
+</header>
 
-<section class="stop soft" id="spark" data-title="The spark">
-  <p class="when">Home, 2009</p>
+<!-- Each section is one stop on the trail, in walking order. The career words live here; everything else is in content.js. -->
+<main>
+<section class="stop" id="spark" data-title="The spark">
+  <p class="when">Jhansi, India (home), 2009</p>
   <h2>The spark</h2>
-  <p>I wrote my first program in ninth grade and found out I loved making things work. I still do.</p>
-  <p class="pack">Into the backpack: <b>a builder’s curiosity</b></p>
+  <p>It started with school programming: one new concept, one tiny program at a time. Getting a pyramid of stars to line up felt like a real win. I still get that thrill when something works.</p>
+  <p class="pack">Into the backpack: <b>a nerd’s curiosity</b></p>
 </section>
 
-<section class="stop soft" id="steep" data-title="The steep bit">
-  <p class="when">Indore, 2011–17</p>
-  <h2>The steep bit</h2>
-  <p>Two years preparing for one of the toughest engineering entrance exams around. I cleared it, then spent four years on Electrical Engineering at IIT Indore.</p>
-  <p class="pack">Into the backpack: <b>rigour, and a high tolerance for hard problems</b></p>
+<section class="stop two" id="early" data-title="The steep bit and The side path">
+  <div class="col" id="steep" data-menu="The steep bit">
+    <p class="when">Jhansi → Indore, 2011–17</p>
+    <h2>The steep bit</h2>
+    <p>For two years, life was studying, commuting (an hour each way to coaching class) and eating. My one luxury: half an hour of Sarabhai vs Sarabhai reruns.</p>
+    <p>I made it to IIT Indore, where it turned out everyone had been their school’s topper. Once I stopped chasing grades and started chasing understanding, things got much better.</p>
+    <p class="pack">Into the backpack: <b>humility, and a high tolerance for hard problems</b></p>
+  </div>
+  <div class="col" id="side" data-menu="The side path">
+    <p class="when">Back in Jhansi, then Mumbai, 2015–16</p>
+    <h2>The side path</h2>
+    <p>Trainee stints at BHEL and the Bhabha Atomic Research Centre. Public sector work was the original plan. I peeked through that door, then politely closed it.</p>
+    <p>I spent my final year chasing software roles instead. No regrets.</p>
+    <p class="pack">Into the backpack: <b>permission to change my mind</b></p>
+  </div>
 </section>
 
-<section class="stop soft" id="side" data-title="The side path">
-  <p class="when">Jhansi &amp; Mumbai, 2015–16</p>
-  <h2>The side path</h2>
-  <p>Trainee stints at BHEL and the Bhabha Atomic Research Centre, the path everyone expected me to take. I peeked through that door, then politely closed it.</p>
-  <p>The road not taken. No regrets.</p>
-  <p class="pack">Into the backpack: <b>knowing what isn’t for me</b></p>
-</section>
-
-<section class="stop soft" id="camp" data-title="First camp">
+<section class="stop" id="camp" data-title="First camp">
   <p class="when">Pune, 2017–20</p>
   <h2>First camp</h2>
-  <p>Infosys, building big-data pipelines for American Express: Hive for warehousing, then Spark streaming transaction data across databases to feed the dashboards people made decisions on.</p>
-  <p class="pack">Into the backpack: <b>how data really moves through a global business</b></p>
+  <p>Every card swipe leaves a trail. At Infosys, I built big-data pipelines for American Express, getting transaction data to the dashboards people made decisions on.</p>
+  <p class="pack">Into the backpack: <b>data at scale, and respect for every row</b></p>
 </section>
 
-<section class="stop soft" id="ridge" data-title="The long ridge">
+<section class="stop" id="ridge" data-title="The long ridge">
   <p class="when">Gurgaon, 2020–25</p>
   <h2>The long ridge</h2>
-  <p>Five years at Oracle’s Applications Lab. I took requirements from business teams and turned them into workflows people actually used. I program-managed eight quarterly upgrades, and was the scrum master when the team needed one.</p>
-  <p class="pack">Into the backpack: <b>translating between engineers and the business</b></p>
+  <p>Five years at Oracle’s Applications Lab, where I found my voice. I talked with business teams about what they needed, designed the answer (custom app, out-of-the-box extension or both), presented my work and got it live.</p>
+  <p>I was also my team’s main point of contact for eight quarterly upgrades of the PLM module, and scrum master for a while.</p>
+  <p class="pack">Into the backpack: <b>leadership, and confidence backed by evidence</b></p>
 </section>
 
-<section class="stop soft" id="rain" data-title="Then it rained">
+<section class="stop" id="rain" data-title="Then it rained">
   <h2>Then it rained.</h2>
-  <p>A restructure landed me on a project with no clear brief, no requirements and no support. And in global strategy meetings, I was the most technical person in the room and the least able to shape the conversation.</p>
-  <p>It rained for a while, and not only at work.</p>
-  <p>I kept walking. Slowly, some days.</p>
+  <p>A restructure landed me on a project with no clear brief, no requirements and no support. In global strategy meetings, I was the most technical person in the room and the least able to shape the conversation.</p>
+  <p>It rained for a while, and not only at work. I had stayed in one place too long, and this wasn’t the change I’d hoped for.</p>
+  <p>I kept walking. Slowly, some days. What kept me going was faith in myself, and wanting more.</p>
   <p>The problem was never the code. Nobody had decided what we needed, and I wanted to be the one who does.</p>
-  <p class="pack">Into the backpack: <b>a why</b></p>
+  <p class="pack">Into the backpack: <b>an umbrella, and a reason to change direction</b></p>
 </section>
 
-<section class="stop soft" id="teahouse" data-title="The teahouse">
-  <p class="when">Singapore, 2025–26</p>
-  <h2>The teahouse</h2>
-  <p>I didn’t stay for the sequel.</p>
-  <p>NUS MBA, on the NUS MBA Scholarship for Women. Time to sit down, pour the chai and meet everyone at the table.</p>
-  <p>Then I ran for VP of the Consulting Club. And won.</p>
-  <p class="pack">Into the backpack: <b>a network, and a seat at the table</b></p>
+<section class="stop two" id="table" data-title="The teahouse and Base camp">
+  <div class="col" id="teahouse" data-menu="The teahouse">
+    <p class="when">Singapore, 2025–26</p>
+    <h2>The teahouse</h2>
+    <p>NUS MBA, on the NUS MBA Scholarship for Women. Week one was Launch Your Transformation, a course everyone takes. I pushed myself to volunteer, jump into business role-plays and speak up in class, even when my voice shook.</p>
+    <p>Then I ran for VP of the Consulting Club, to help other career switchers like me. My campaign video recast an iconic Mean Girls scene with consultants. Dramatic? Obviously. And I won.</p>
+    <p>The best part was the group work: a Grab challenge at the INSEAD Product Games, a six-week portfolio simulation in very choppy markets, and teammates who became my closest friends.</p>
+    <p class="pack">Into the backpack: <b>close friends, diverse perspectives, and a braver voice</b></p>
+  </div>
+  <div class="col" id="base" data-menu="Base camp">
+    <p class="when">Temus, Singapore, Jan–May 2026</p>
+    <h2>Base camp</h2>
+    <p class="lead">My first time officially in the consulting room. Yes, I was excited. Possibly dramatically so.</p>
+    <p>What surprised me: creating value isn’t enough. You have to tell a story that convinces people. Watching engagement managers talk money with clients was fascinating too.</p>
+    <ul>
+      <li>Shaped the solution narrative, value case and requirements for an AI-based lead-management solution for a leading telco.</li>
+      <li>Delivered a go-to-market analysis for an investment firm.</li>
+      <li>Built materials for a board-level AI strategy workshop.</li>
+    </ul>
+    <p class="pack">Into the backpack: <b>a front-row seat in the client room</b></p>
+  </div>
 </section>
 
-<section class="stop soft" id="base" data-title="Base camp">
-  <p class="when">Temus, Singapore, Jan–May 2026</p>
-  <h2>Base camp</h2>
-  <p class="lead">My first time officially in the consulting room.</p>
-  <ul>
-    <li>Shaped the solution narrative, value case and requirements for an AI-based lead-management solution for a leading telco, working directly with client stakeholders.</li>
-    <li>Delivered a go-to-market analysis for an investment firm.</li>
-    <li>Built materials for a board-level AI strategy workshop.</li>
-  </ul>
-  <p class="pack">Into the backpack: <b>the client room</b></p>
-</section>
+<!-- Langkawi goes here. Its words and photos come from content.js. -->
 
-<section class="stop soft" id="last" data-title="The last climb">
+<section class="stop" id="last" data-title="The last climb">
   <p class="when">Singapore, 2026</p>
   <h2>The last climb</h2>
-  <p>An AI field project with Azimut Investment Management. Ten-plus interviews, around fifty workflows mapped and a future state designed with the team. Then I wrote the PRD and coded the prototype: an AI agent that briefs relationship managers every morning.</p>
-  <p class="pack">Into the backpack: <b>proof I can do both halves</b></p>
+  <p>An AI field project with Azimut Investment Management. Ten-plus interviews, around fifty workflows mapped, one future state designed with the team.</p>
+  <p>Then I did both halves: wrote the PRD and coded the demo, an AI agent that briefs relationship managers every morning.</p>
+  <p class="pack">Into the backpack: <b>agentic AI, hands on, and the art of getting buy-in</b></p>
 </section>
 
-<section class="stop soft" id="view" data-title="The view" data-next="See where I’m headed">
-  <h2>And here’s the <em>view.</em></h2>
-  <p>Backpack full. Kadak chai in hand. One flag to plant.</p>
-  <p class="aside">And yes, I did the whole climb in kitten heels.</p>
-</section>
-
-<section class="stop soft wide" id="next" data-title="Next stop: consulting" data-next="Get in touch">
+<section class="stop wide" id="summit" data-title="Next stop: consulting">
+  <p class="view">And here’s the view.</p>
+  <p class="view">Backpack full. Kadak chai in hand. One flag to plant.</p>
   <h2>Next stop: <em>consulting.</em></h2>
   <p>Eight years building the <em>how</em>. Now I want to work on the <em>what</em> and the <em>why</em>, side by side with clients.</p>
   <h3>What I bring to a consulting team</h3>
   <ul class="bring">
     <li><b>A clear problem from a fuzzy brief</b> I’ve worked without one, so I know what it costs a team.</li>
-    <li><b>Client-facing work</b> At Temus and Azimut: stakeholder interviews, value cases and future-state design.</li>
+    <li><b>Client-facing work</b> Internal business clients at Oracle, stakeholder interviews and future-state design at Azimut, value cases at Temus.</li>
     <li><b>AI strategy that holds up</b> Board-level AI strategy material, backed by eight years of knowing how the tech actually works.</li>
     <li><b>Engineering-grade problem solving</b> Structured, rigorous thinking, sharpened from IIT onwards.</li>
   </ul>
-  <p class="aside">The engineering is my edge. The client’s problem is the point.</p>
+  <p class="aside">The engineering is my edge, not my limit.</p>
+  <p class="act"><button class="gold" data-open="touch">Get in touch</button><button class="gold" id="peek">Wanna see what else is in my backpack?</button></p>
 </section>
 
-<section class="stop soft" id="contact" data-title="Contact">
-  <h2>Get in touch</h2>
-  <p>Building a consulting team, or untangling an AI or transformation problem? Let’s talk.</p>
-  <ul class="ways">
-    <li><a href="mailto:apoorva.k@u.nus.edu">apoorva.k@u.nus.edu</a></li>
-    <li><a href="https://www.linkedin.com/in/kushwaha-apoorva" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-    <li class="cv"><a href="cv.pdf" target="_blank" rel="noopener">Download my CV</a></li>
-    <li>Based in Singapore</li>
-  </ul>
-  <p class="act"><button class="gold" data-open="touch">Send me a message</button></p>
-</section>
-
-<!-- The bag goes here, and then the look back. Its objects, the eight names and the handwritten line all come from content.js. -->
-<section class="stop" id="done" data-title="What I’ve already done">
-  <div class="postcard">
-    <div class="window"></div><span class="stamp" aria-hidden="true"><svg viewBox="0 0 60 44"><path d="M2 40 20 14l9 12 9-16 20 30zM44 9a4 4 0 1 0 8 0 4 4 0 1 0-8 0" fill="currentColor"/></svg></span>
-    <div class="strip"><h2>What I’ve already done</h2><p class="hand" id="hand"></p></div>
-  </div>
-  <ul id="been"></ul>
-</section>
-
-<section class="stop soft" id="still" data-title="What I still want to do">
-  <h2>What I still want to do</h2>
-  <!-- To change these, edit "wishes" in content.js. This copy is only for browsers without JavaScript. -->
-  <ul id="wishes">
-    <li>See the northern lights</li>
-    <li>Trek to Annapurna Base Camp</li>
-    <li>Stand at Machu Picchu</li>
-    <li>Go to the Azores</li>
-    <li>Learn a handstand</li>
-    <li>Try coffee from all over the world</li>
-    <li>Learn to draw manga</li>
-  </ul>
-  <p class="act"><button class="gold" data-open="touch">Get in touch</button><button id="summit">Back to the summit</button></p>
-</section>
+<!-- The bag goes here, if they choose to open it. Everything in it comes from content.js. -->
 </main>
-<div id="behind" aria-hidden="true"></div>
-<div id="sheet" aria-hidden="true"></div>
+<template id="ending"><p class="act"><button class="gold" data-open="touch">Get in touch</button><button class="gold" id="again">Back to the summit</button></p></template>
 
+<!-- My trips, one photo at a time. The photos and lines come from content.js -->
+<template id="album"><div class="album" role="group" aria-label="My trips, one photo at a time">
+  <button class="flip" data-flip="-1" aria-label="Previous photo"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="stage"></div>
+  <button class="flip" data-flip="1" aria-label="Next photo"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="flip hold" aria-label="Pause the photos"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="currentColor"><path class="bars" d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z"/><path class="play" d="M6.5 3.8v12.4L16 10z"/></svg></button>
+  <p class="unseen" aria-live="polite"></p>
+</div></template>
 <button id="back" class="step" aria-label="Back to the last stop"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <nav id="bar" aria-label="Walk the trail">
   <button id="go" class="step gold">Climb with me</button>
@@ -174,17 +158,20 @@
 <button id="mail" data-open="touch" aria-label="Get in touch" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 6.5h16v11H4zM4.4 7l7.6 6 7.6-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span aria-hidden="true">Get in touch</span></button>
 <button id="marker" class="marker" aria-haspopup="dialog"><span id="dots" class="dots" aria-hidden="true"></span><span class="sr" id="where">Jump to a chapter</span></button>
 <p class="sr" id="say" aria-live="polite"></p>
-<div id="veil" aria-hidden="true"></div>
+<div id="veil" aria-hidden="true"></div><div id="dark" aria-hidden="true"><i></i></div>
 
 <dialog id="map" aria-label="Jump to a chapter"><div id="places"></div></dialog>
 
 <dialog id="touch" aria-labelledby="tt">
   <button class="closer" aria-label="Close"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
   <h2 id="tt" tabindex="-1" autofocus>Get in touch</h2>
+  <p>Building a consulting team, or untangling an AI or transformation problem? Let’s talk.</p>
   <ul class="ways">
     <li><a href="mailto:apoorva.k@u.nus.edu">apoorva.k@u.nus.edu</a></li>
     <li><a href="https://www.linkedin.com/in/kushwaha-apoorva" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+    <li>Based in Singapore</li>
   </ul>
+  <p>Want my CV? Just ask.</p>
   <!-- To send through Formspree instead of the visitor's email app, add your endpoint here:
        action="https://formspree.io/f/your-form-id" method="POST". The script picks it up by itself. -->
   <form id="contactForm">
@@ -207,8 +194,11 @@
     <div><dt>2017–20</dt><dd>Infosys, for American Express<span>Big data engineer</span></dd></div>
     <div><dt>2013–17</dt><dd>IIT Indore<span>B.Tech, Electrical Engineering</span></dd></div>
   </dl>
-  <p class="links"><a class="btn gold cv" href="cv.pdf" target="_blank" rel="noopener">Download my CV</a><a class="btn" href="https://www.linkedin.com/in/kushwaha-apoorva" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="shut">Back to the trail</button></p>
+  <p class="links"><button class="gold" id="hello">Get in touch</button><a class="btn" href="https://www.linkedin.com/in/kushwaha-apoorva" target="_blank" rel="noopener noreferrer">LinkedIn</a><button id="shut">Back to the trail</button></p>
 </dialog>
+
+<!-- One postcard, made bigger -->
+<dialog id="bigger" aria-label="Postcard"><button class="closer" aria-label="Close"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><div id="held"></div></dialog>
 
 <script type="module" src="trail.js"></script>
 </body>

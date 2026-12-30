@@ -1,26 +1,27 @@
 /* The forest. Everything from the opening to the second lantern is the approved prototype, unchanged;
    beyond that, new sections of the same woodland are planted ahead of us and reused once they are behind. */
 import * as T from './vendor/three-0.170.0.module.min.js';
+import {onto} from './notebook.js';
 
 const cam = new T.PerspectiveCamera(52, 1, .1, 160);
-export async function makeForest(canvas, {begin = 0, drawings = [], hopeText = [], last, room, sky: above, card, view, done, still, things, rain: storm, wishes, been, wide, trips}) {
+export async function makeForest(canvas, {begin = 0, wishes = [], last, room, sky: above, view, things, spots: placed, rain: storm, pairs, hung}) {
 let seed = 11; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + (b - a) * R();
 const V = (x, y, z) => new T.Vector3(x, y, z), ss = T.MathUtils.smoothstep;
 
-/* Where things are. Lantern 1 is at z -17.5 and we stop 4.5 short of each; at a travel stop the lantern stands
-   a little further back, to leave room for the photos, and has no lantern on its post: lanterns are for the career.
+/* Where things are. There is a lantern at every stop up to the summit, and we stop a little short of each: closer when
+   photos hang from its post. At a stop with words on both sides the lantern stands in the middle.
    Everything is measured from the stops that exist, so a place that isn't ready leaves no gap. */
-const GAP = 19.5, side = j => (j % 2 ? -1.55 : 1.5) * (j === view ? cam.aspect > 1.2 ? (view % 2 ? 1.42 : 2) : cam.aspect < 1 ? 1.6 : 1 : 1), tripAt = j => trips.some(t => t.stop === j), back = j => tripAt(j) ? 6.2 : 4.5;
+const GAP = 19.5, photosAt = j => hung.find(h => h.stop === j), back = j => photosAt(j) ? 3.7 : 4.5, pair = j => pairs.includes(j) && cam.aspect >= 1;
+const side = j => j === view ? cam.aspect < 1 ? 2.4 : 1.5 : pairs.includes(j) ? -1.3 : j % 2 ? -1.55 : 1.5;
 const more = j => (j === storm ? 15 : 0) + (j === view ? 18 : 0);      // extra distance: the dark stretch before the rain, the climb out of the trees
-const stand = [4, -13]; for (let j = 2; j <= last + 3; j++) stand[j] = stand[j - 1] - GAP - more(j);
-for (let j = view + 1; j <= last; j++) stand[j] = stand[view] - (j === still ? 0 : j === view + 1 || j === done ? 1.2 : 2.4);                                // on the summit we barely move
+const stand = [4, -13]; for (let j = 2; j <= last + 3; j++) stand[j] = j > view ? stand[view] : stand[j - 1] - GAP - more(j);     // on the summit we stay where we are
 const lampZ = j => stand[j] - back(j);
 const camZ = q => { const k = Math.min(last - 1, Math.floor(q)); return stand[k] + (stand[k + 1] - stand[k]) * (q - k); };
 
 /* The summit: the trees shrink and stop, the path climbs, and the ground falls away into a sea of mist */
 const TOP = stand[view], TREELINE = TOP + 33, RISE = 12, END = TOP - 34;
 /* Sunrise is off to the right of the way we came. All angles are turns from straight ahead. */
-const EAST = 75 * Math.PI / 180, BACK = 163 * Math.PI / 180;
+const EAST = 75 * Math.PI / 180;
 
 /* Mist colour depends on where you look: bright towards the moon, dark elsewhere */
 const DRY = .043, WETTER = .034;      // mist thickness on a dry night, and how much the rain adds
@@ -161,7 +162,7 @@ function grow(z, all) {
 const dusk = new T.HemisphereLight(0x86a9cc, 0x16242a, 1.05); scene.add(dusk);
 const moon = new T.DirectionalLight(0xbcd8f0, 1.7); moon.position.set(6, 24, -44); scene.add(moon);
 
-/* Lanterns: four of them, always the nearest four, and two real lights that travel with us */
+/* Lanterns: one for the summit and four that are always the nearest others, and two real lights that travel with us */
 const glowT = canvasTex(128, 128, g => { const q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,205,125,.62)'); q.addColorStop(.1, 'rgba(255,184,96,.46)'); q.addColorStop(.3, 'rgba(255,158,66,.2)'); q.addColorStop(.6, 'rgba(255,140,50,.06)'); q.addColorStop(1, 'rgba(255,130,40,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
 const iron = new T.MeshStandardMaterial({color: 0x2a2623, roughness: .55, metalness: .6});
 function lantern(s) { const g = new T.Group(), add = (gm, mt) => g.add(new T.Mesh(gm, mt));
@@ -174,8 +175,8 @@ function lantern(s) { const g = new T.Group(), add = (gm, mt) => g.add(new T.Mes
  const glass = hang(new T.CylinderGeometry(.108, .108, .31, 6, 1, true), new T.MeshBasicMaterial({color: 0xffa040, transparent: true, opacity: .35, depthWrite: false, side: T.DoubleSide, fog: false, toneMapped: false}), -.52);
  const flame = hang(new T.SphereGeometry(.042, 12, 12).scale(1, 1.9, 1), new T.MeshBasicMaterial({color: 0xfff0c4, fog: false, toneMapped: false, transparent: true}), -.53); flame.renderOrder = 7;
  const halo = new T.Sprite(new T.SpriteMaterial({map: glowT, depthWrite: false, transparent: true, fog: false})); halo.position.y = -.52; halo.renderOrder = 6; L.add(halo);
- g.visible = false; scene.add(g); return {g, L, glass, flame, halo, j: 0}; }
-const lanterns = [1, -1, 1, -1].map(lantern);             // two hang from the left, two from the right
+ g.visible = false; scene.add(g); return {g, L, glass, flame, halo, j: -1}; }
+const lanterns = [1, -1, 1, -1, -1].map(lantern);             // two hang from the left, two from the right, and the summit's
 const lampAt = (j, out = V()) => { const z = lampZ(j), x = pathX(z) + side(j), s = side(j) < 0 ? 1 : -1; return out.set(x + .56 * s, land(x, z) + 1.7, z); };
 const lights = [0, 1].map(() => { const l = new T.PointLight(0xffa552, 0, 16, 1.7); scene.add(l); return l; });
 const here = V(), there = V();
@@ -225,10 +226,12 @@ const rain = (() => { const N = 1500, g = new T.InstancedBufferGeometry(), base 
  fragmentShader: 'varying vec2 u;varying vec4 c;void main(){float x=1.-abs(u.x*2.-1.);gl_FragColor=vec4(c.rgb,c.a*x*smoothstep(0.,.5,u.y)*smoothstep(1.,.75,u.y));}'}));
  m.frustumCulled = false; m.renderOrder = 5; m.visible = false; scene.add(m); return m; })();
 
-/* The backpack, set down on a flat rock by the summit's lantern, and what comes out of it (bag.js). Only if there is a bag. */
-let den = null, lost = false;
+/* The backpack, set down on a flat rock by the summit's lantern, and what comes out of it (bag.js). Only if there is a bag.
+   Its twin stands open and empty by the first lantern. */
+let den = null, lost = false; const empty = new T.Group(); empty.visible = false; scene.add(empty);
+let started; const unpacked = new Promise(ok => started = ok);
 async function pack() {
-  const {makeBag} = await import('./bag.js'), s = side(view) < 0 ? 1 : -1, d = await makeBag(T, gl, {things, inward: s, lampAt: () => lampAt(view), ground: land, phone, drawings, wishes: hopeText});
+  const {makeBag} = await import('./bag.js'), s = side(view) < 0 ? 1 : -1, d = await makeBag(T, gl, {things, spots: placed, inward: s, lampAt: () => lampAt(view), ground: land, phone, wishes, first(o) { o.scale.setScalar(1.5); empty.add(o); started(); }});
   /* hand everything to the graphics card in small pieces too, so the walk never stutters */
   await gl.compileAsync(d.scene, cam); const maps = new Set(); d.scene.traverse(o => o.material && Object.values(o.material).forEach(v => v?.isTexture && maps.add(v))); d.items.forEach(o => o.pages?.forEach(p => maps.add(p))); for (const m of maps) { gl.initTexture(m); await d.rest(); }
   den = d; arrange();
@@ -236,44 +239,44 @@ async function pack() {
 
 /* Camera */
 const eye = V(), look = V(), ahead = V(), to = V();
-/* Where to look when standing at stop j: the lantern to one side, the words to the other (or lantern above, on a tall screen) */
+/* Where to look when standing at stop j: the lantern to one side and the words to the other, or the lantern in the middle,
+   or, on a tall screen, above the words. With photos on the post, they get the best of the space. */
+const HOOK = 1.40, LOW = .70;                 // the heights photos hang between
 function gaze(j, out) {
-  lampAt(j, out);
-  const deep = back(j) / 4.5;
-  if (cam.aspect < 1) return out.add(V(0, -(1 - 2 * (tripAt(j) ? .12 : room[j])) * 2.3 * deep, 0));
-  if (tripAt(j)) { const off = Math.min(1.75, cam.aspect) * deep; return out.add(V(side(j) < 0 ? off : -off, -1.25, 0)); }
-  const off = wide[j] ? Math.min(2.3, cam.aspect * 1.25) : Math.min(1.9, cam.aspect * 1.05);
-  return out.add(V(side(j) < 0 ? off : -off, .12, 0));
+  lampAt(j, out); const h = photosAt(j), shownHere = h && !h.box.classList.contains('inline'), d = back(j), x = out.x + (shownHere ? (side(j) < 0 ? -.28 : .28) : 0), floor = out.y - 1.7;
+  if (cam.aspect < 1) {
+    if (!shownHere) return out.add(V(0, -(1 - 2 * room[j]) * 2.3 * d / 4.5, 0));
+    const top = .085, half = d * tanV(), have = Math.max(.1, above[j] - top) * 2 * half, low = Math.min(.50, Math.max(.34, 2.24 - have)), high = Math.min(2.3, low + have), mid = floor + (low + high) / 2;
+    return out.set(x, mid - (1 - (top + above[j])) * half, out.z);
+  }
+  if (pair(j)) return out.set(shownHere ? x : out.x, out.y + (shownHere ? -.42 : -.05), out.z);
+  const off = Math.min(1.9, cam.aspect * 1.05) * d / 4.5 + (shownHere ? .12 : 0);
+  return out.set(x + (side(j) < 0 ? off : -off), out.y + (shownHere ? -.28 : .12), out.z);
 }
-/* On the summit we don't walk, we turn: up to the stars, back down the trail, then round to the sunrise */
+/* On the summit we turn round to the sunrise */
 const wideLens = () => innerWidth < innerHeight ? 62 : 52, tanV = () => Math.tan(wideLens() * Math.PI / 360);
-function facing(j) {
-  const tall = cam.aspect < 1, v = tanV(), sun = tall ? [EAST, -Math.atan(.5 * v)] : [EAST + Math.atan(.64 * v * cam.aspect), Math.atan(.1 * v)];
-  return j === still ? [0, Math.atan((tall ? .4 : .52) * v)] : j === done ? [BACK, -Math.atan((tall ? .1 : .16) * v)] : j > view ? sun : [0, Math.atan((tall ? .3 : .34) * v)];
-}
+function facing() { const v = tanV(); return cam.aspect < 1 ? [EAST, -Math.atan(.5 * v)] : [EAST + Math.atan(.64 * v * cam.aspect), Math.atan(.1 * v)]; }
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 const towards = ([turn, tilt], out) => out.set(Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), -Math.cos(turn) * Math.cos(tilt)).multiplyScalar(13).add(eye);
-/* At the bag we step up close and kneel: the object on one side of the picture, the words on the other */
-const isThing = j => !!den && things.some(o => o.j === j), eyeA = V(), eyeB = V(), aim = V(); let lens = 52, close = 0;
+/* At the bag we step up close and kneel */
+const isThing = j => !!den && j > view, eyeA = V(), eyeB = V(), aim = V(); let lens = 52, close = 0;
 const standing = (j, out) => { if (isThing(j)) return out.copy(den.shot(j).eye); const z = stand[j]; return out.set(pathX(z), land(pathX(z), z) + 1.62, z); };
 const turnTo = p => { const x = p.x - eye.x, y = p.y - eye.y, z = p.z - eye.z; return [Math.atan2(x, -z), Math.atan2(y, Math.hypot(x, z))]; };
 function pose(q) {
   const k = Math.min(last - 1, Math.floor(q)), f = q - k, z = camZ(q), az = z - 13;
   eye.set(pathX(z), land(pathX(z), z) + 1.62, z); lens = wideLens(); close = 0;
   if (k >= view) {
-    const A = isThing(k), B = isThing(k + 1);
-    if (!A && !B) { towards(mix(facing(k), facing(k + 1), ss(f, 0, 1)), look); return; }
-    const go = A && B ? ss(f, 0, 1) : B ? .22 * ss(f, .2, .5) + .78 * ss(f, .52, 1) : ss(f, 0, .8);
-    eye.copy(standing(k, eyeA)).lerp(standing(k + 1, eyeB), go); close = A && B ? 1 : B ? go : 1 - go;
-    if (A && B) aim.copy(den.shot(k).aim).lerp(den.shot(k + 1).aim, go); else aim.copy(den.shot(A ? k : k + 1).aim);
-    if (A && B && !things.some(o => o.kind === 'trips' && o.j === k + 1)) { const away = Math.sin(Math.PI * f); aim.lerp(den.mouth(), .72 * away * away); eye.addScaledVector(to.copy(eye).sub(aim).normalize(), .62 * away * away); }      // lean back to see one thing go in and the next come out
-    if (A !== B) aim.y += .62 * (1 - ss(B ? f : 1 - f, .5, .92));                 // first the lantern and the bag beneath it, then the thing itself
-    towards(A && B ? turnTo(aim) : B ? mix(facing(k), turnTo(aim), ss(f, 0, .55)) : mix(turnTo(aim), facing(k + 1), ss(f, .2, 1)), look);
+    if (!den) { towards(facing(), look); return; }
+    const A = k > view, go = A ? ss(f, 0, 1) : .22 * ss(f, .2, .5) + .78 * ss(f, .52, 1), next = den.shot(k + 1);
+    eye.copy(standing(k, eyeA)).lerp(standing(k + 1, eyeB), go); close = A ? 1 : go;
+    if (A) { aim.copy(den.shot(k).aim).lerp(next.aim, go); const away = Math.sin(Math.PI * f); aim.lerp(den.mouth(), .6 * away * away); eye.addScaledVector(to.copy(eye).sub(aim).normalize(), .5 * away * away); }      // lean back to see some things go in and the next come out
+    else { aim.copy(next.aim); aim.y += .62 * (1 - ss(f, .5, .92)); }                 // first the lantern and the bag beneath it, then the things themselves
+    towards(A ? turnTo(aim) : mix(facing(), turnTo(aim), ss(f, 0, .55)), look);
     lens += (den.lens() - lens) * close; return;
   }
   ahead.set(pathX(az) * .8, eye.y + .75, az); if (az < TREELINE) ahead.y = Math.max(ahead.y, land(pathX(az), az) + 1.4);
-  look.copy(ahead); if (k) look.lerp(gaze(k, to), 1 - ss(f, 0, .3));
-  if (k + 1 === view) look.lerp(towards(facing(view), to), ss(f, .6, 1)); else look.lerp(gaze(k + 1, to), ss(f, .35, 1));
+  look.copy(ahead); look.lerp(gaze(k, to), 1 - ss(f, 0, .3));
+  if (k + 1 === view) look.lerp(towards(facing(), to), ss(f, .58, 1)); else look.lerp(gaze(k + 1, to), ss(f, .35, 1));
 }
 
 /* ---------- Above the trees ---------- */
@@ -296,24 +299,12 @@ const ridges = [[62, 5.5, .28, 1], [88, 9, .52, 5], [120, 14, .74, 9]].map(([rad
   const m = hang2(g, new T.ShaderMaterial({side: T.DoubleSide, transparent: true, depthWrite: false, fog: false, uniforms: {wet, open, dawn, a: {value: 0}},
     vertexShader: 'varying vec3 w;varying float y;void main(){y=position.y;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader: OWN_WET + MIST + `uniform float a;varying vec3 w;varying float y;void main(){vec3 d=normalize(w-cameraPosition),h=mistAt(normalize(vec3(d.x,.01,d.z)));vec3 c=mix(mix(vec3(.018,.036,.075),vec3(.20,.20,.33),dawn),h,${pale});c=mix(h,c,smoothstep(-1.5,3.5,y));gl_FragColor=vec4(c,a);}`}), -3 - rad / 1000); return m; });
-/* Stars, and seven brighter ones: the last stars, things I still want to do */
+/* Stars */
 const starM = (extra, vs) => new T.ShaderMaterial({transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, uniforms: {t: time, a: {value: 0}, h: {value: 900}, ...extra}, vertexShader: vs, fragmentShader: 'varying float c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.86,.93,1.,(exp(-d*d*6.)-.002)*c+exp(-d*d*60.)*c);}'});
 const stars = (() => { const a = [], b = []; seed = 2027; for (let i = 0; i < 1100; i++) { const y = Math.pow(R(), .8), q = R() * 6.2832, l = Math.sqrt(1 - y * y); a.push(Math.cos(q) * l * 130, y * 130 + 1, Math.sin(q) * l * 130); b.push(Math.pow(R(), 4), R() * 6.3); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a, 3)); g.setAttribute('b', new T.Float32BufferAttribute(b, 2));
   const m = new T.Points(g, starM({}, 'attribute vec2 b;uniform float t,a,h;varying float c;void main(){vec4 v=modelViewMatrix*vec4(position,1.);c=a*(.22+.75*b.x)*(.8+.2*sin(t*(.6+b.y*.3)+b.y*9.))*smoothstep(0.,.14,position.y/130.);gl_PointSize=h*(.0045+.0085*b.x);gl_Position=projectionMatrix*v;}'));
   m.frustumCulled = false; m.renderOrder = -4; aloft.add(m); return m; })();
-const hopes = (() => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(wishes * 3), 3)); g.setAttribute('n', new T.Float32BufferAttribute(Array.from({length: wishes}, (_, i) => i), 1));
-  const m = new T.Points(g, starM({clock: {value: 0}, late: {value: .5}, gap: {value: .75}}, 'attribute float n;uniform float t,a,h,clock,late,gap;varying float c;void main(){c=a*smoothstep(late+n*gap,late+.8+n*gap,clock)*(.85+.15*sin(t*1.3+n*2.));gl_PointSize=h*.05;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}'));
-  m.frustumCulled = false; m.renderOrder = -2; aloft.add(m); return m; })();
-/* The northern lights, once, in silver and sea-green */
-const aurora = [[-98, 26, 34, 0], [-112, 40, 40, 3]].map(([z, y, high, k]) => { const g = new T.PlaneGeometry(190, high, 90, 1); const m = hang2(g, new T.ShaderMaterial({transparent: true, depthWrite: false, fog: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: {t: time, a: {value: 0}, k: {value: k}, map: {value: cloudT}},
-    vertexShader: 'uniform float t,k;varying vec2 u;void main(){u=uv;vec3 p=position;p.z+=sin(p.x*.035+t*.12+k)*13.+sin(p.x*.09-t*.17+k)*5.;p.y+=sin(p.x*.028+t*.08+k*2.)*8.;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
-    fragmentShader: 'uniform sampler2D map;uniform float t,a,k;varying vec2 u;void main(){float r=texture2D(map,vec2(u.x*2.2+t*.006+k,.3+t*.004)).r*.6+texture2D(map,vec2(u.x*7.-t*.011,.7+k)).r*.55;r=smoothstep(.32,.95,r);float y=u.y,s=smoothstep(0.,.10,y)*pow(1.-y,1.7);float e=smoothstep(0.,.2,u.x)*smoothstep(1.,.8,u.x);gl_FragColor=vec4(mix(vec3(.36,.92,.72),vec3(.42,.58,.92),smoothstep(.15,.8,y)),a*s*e*(.18+.82*r));}'}), -3.9); m.position.set(pathX(TOP), SEA + y, TOP + z); return m; });
-/* Looking back: the trail as a thread of small lights, and the places I have been, glowing on it */
-const thread = (() => { const n = 46, g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array((n + been) * 3), 3)); g.setAttribute('big', new T.Float32BufferAttribute(Array.from({length: n + been}, (_, i) => i < n ? 0 : 1), 1));
-  const m = new T.Points(g, new T.ShaderMaterial({transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: {t: time, a: {value: 0}, h: {value: 900}}, vertexShader: 'attribute float big;uniform float t,a,h;varying float c;void main(){vec4 v=viewMatrix*vec4(position,1.);c=a*mix(.34,1.,big)*(.9+.1*sin(t*1.1+position.x));gl_PointSize=h*mix(.011,.05,big)*(.55+.45*smoothstep(80.,12.,-v.z));gl_Position=projectionMatrix*v;}',
-    fragmentShader: 'varying float c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(mix(vec3(1.,.66,.30),vec3(1.,.95,.82),exp(-d*d*26.)),(exp(-d*d*5.)-.007)*c);}'}));
-  m.frustumCulled = false; m.renderOrder = 6; aloft.add(m); m.userData.n = n; return m; })();
 /* Bare rock where the trees give up */
 const rocks = (() => { const g = new T.IcosahedronGeometry(1, 1), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = .74 + .34 * crag(x * 3.1 + z, y * 2.7) + .1 * Math.sin(x * 7 + y * 5); a.setXYZ(i, x * k, y * k * .72, z * k); } g.computeVertexNormals(); seed = 4242;
   const at = []; while (at.length < 120) { const z = rr(TOP - 9, TOP + 33), s = R() < .5 ? -1 : 1, d = 1.25 + Math.pow(R(), 1.5) * 11, big = R() < .16; at.push([pathX(z) + s * (big ? d + 1.4 : d), z, R() * 6.3, big ? rr(.5, 1.15) : rr(.08, .36), rr(-1, 1)]); }
@@ -321,106 +312,133 @@ const rocks = (() => { const g = new T.IcosahedronGeometry(1, 1), a = g.attribut
   const m = plant(g, new T.MeshStandardMaterial({color: 0x59616a, roughness: .95, flatShading: true, bumpMap: dirt, bumpScale: 1.5}), at, .5, scene); m.visible = false; return m; })();
 /* One small, plain flag */
 const flag = new T.Group(), cloth = new T.PlaneGeometry(.62, .36, 10, 3).translate(.31, 0, 0); { const pole = new T.Mesh(new T.CylinderGeometry(.018, .024, 2.5, 6).translate(0, 1.0, 0), bark), c = new T.Mesh(cloth, new T.MeshStandardMaterial({color: 0xe6edf3, emissive: 0x38444f, side: T.DoubleSide, roughness: .9})); c.position.y = 2.03; flag.add(pole, c);
-  flag.position.z = TOP - 5.4; flag.rotation.y = .25; scene.add(flag); cloth.userData.rest = cloth.attributes.position.array.slice(); }
-/* While the list is letting go of its lines, each star sets out from its own line and rises to its place in the sky */
-const launch = Array.from({length: wishes}, () => V()); let flying = false;
-function rise(from, k) {
-  const a = hopes.geometry.attributes.position; standAt(still); if (!from) { if (flying) { wishAt.forEach((v, i) => a.setXYZ(i, v.x, v.y, v.z)); a.needsUpdate = true; flying = false; } return; }
-  flying = true; from.forEach((s, i) => { place(s.x / innerWidth * 2 - 1, 1 - s.y / innerHeight * 2, 120, launch[i]); const e = ss(k[i], 0, 1), v = to.copy(launch[i]).lerp(wishAt[i], e); a.setXYZ(i, v.x, v.y + Math.sin(e * Math.PI) * 5, v.z); }); a.needsUpdate = true;
-}
-const listed = things.some(o => o.kind === 'list'); if (listed) { hopes.material.uniforms.late.value = 2.3; hopes.material.uniforms.gap.value = .3; }
-function heavens(t, q, up, light, clock) {
-  { const z = flag.position.z, x = pathX(z) + (view % 2 ? 1 : -1) * (innerWidth > innerHeight ? 3.3 : 2.1); flag.position.set(x, land(x, z), z); }   // clear of the words on a wide screen
+  scene.add(flag); cloth.userData.rest = cloth.attributes.position.array.slice(); }
+function heavens(t, q, up, light) {
   flag.visible = rocks.visible = q > view - 1.1; groundM.bumpScale = 2.5 - 1.5 * ss(q, view - .75, view - .4); if (flag.visible) { const a = cloth.attributes.position, b = cloth.userData.rest; for (let i = 0; i < a.count; i++) { const x = b[i * 3]; a.setZ(i, Math.sin(x * 9 - t * 3.2) * .085 * x / .62); a.setY(i, b[i * 3 + 1] - x * x * .12 + Math.sin(x * 7 - t * 2.6) * .02 * x); } a.needsUpdate = true; }
   aloft.visible = up > .002; if (!aloft.visible) return;
   sea.position.x = ridges[0].position.x = eye.x; const cx = pathX(TOP); for (const r of ridges) { r.position.set(cx, SEA, TOP); r.material.uniforms.a.value = up; } sea.position.set(cx, SEA, TOP); stars.position.set(cx, SEA, TOP);
   const high = camHeight(q) - SEA; sea.material.uniforms.a.value = up * ss(high, .6, 4.5);
-  stars.material.uniforms.a.value = up * (1 - ss(light, .1, .5)); hopes.material.uniforms.a.value = ss(q, still - .4, still - .05); hopes.material.uniforms.clock.value = clock;
-  const glow = ss(clock, listed ? 4.5 : .8, listed ? 9 : 5) * (.86 + .14 * Math.sin(t * .23)) * ss(q, still - .3, still - .02); for (const m of aurora) { m.visible = glow > .002; m.material.uniforms.a.value = glow * up * .95; }
-  const f = q - done, seen = ss(f, -.42, -.16) * (1 - ss(f, .06, .4)); thread.visible = seen > .002; thread.material.uniforms.a.value = seen;
+  stars.material.uniforms.a.value = up * (1 - ss(light, .1, .5));
 }
 const camHeight = q => { const z = camZ(Math.min(last, Math.max(0, q))); return land(pathX(z), z) + 1.62; };
-/* Hang the seven stars and the thread of lights where they sit well on this screen */
-const wishAt = Array.from({length: wishes}, () => V()), backAt = Array.from({length: been}, () => V());
+/* A point on the screen (-1 to 1 each way), so far from where we stand at stop j */
 const place = (x, y, far, out) => out.set(x * far * tanV() * cam.aspect, y * far * tanV(), -far).applyMatrix4(cam.matrixWorld);
 const standAt = q => { pose(q); cam.position.copy(eye); cam.lookAt(look); cam.updateMatrixWorld(); };
-function arrangeSky() {
-  const tall = cam.aspect < 1; standAt(still);
-  const wideAt = [[-.76, .5], [-.5, .74], [-.27, .36], [0, .64], [.27, .34], [.5, .72], [.77, .46]], free = Math.max(.3, above[still] - .13);
-  wishAt.forEach((v, i) => { const [x, y] = tall ? [i % 2 ? .46 : -.46, 1 - 2 * (.125 + (free - .125) * i / (wishes - 1 || 1))] : wideAt[i % 7]; place(x, y, 120, v); hopes.geometry.attributes.position.setXYZ(i, v.x, v.y, v.z); });
-  hopes.geometry.attributes.position.needsUpdate = true;
-  standAt(done);
-  /* The thread of lights is laid out inside the postcard. u runs from far away (0) to near (1). */
-  const cx = card.x0 + card.x1 - 1, wx = card.x1 - card.x0, yTop = 1 - 2 * (card.y0 + (card.y1 - card.y0) * .13), yLow = 1 - 2 * (card.y1 - (card.y1 - card.y0) * .09);
-  const way = u => [cx + wx * (tall ? .26 : .2) * Math.sin(u * 7.2 + .4) * (.45 + .55 * u), yTop + (yLow - yTop) * u, 78 * Math.pow(1 - u, 1.6) + 9], n = thread.userData.n, a = thread.geometry.attributes.position, v = V();
-  for (let i = 0; i < n; i++) { const [x, y, far] = way(i / (n - 1)); place(x, y, far, v); a.setXYZ(i, v.x, v.y, v.z); }
-  backAt.forEach((b, i) => { const [x, y, far] = way(been > 1 ? .02 + .96 * i / (been - 1) : .5); place(x, y, far, b); a.setXYZ(n + i, b.x, b.y, b.z); });
-  a.needsUpdate = true;
-}
-/* Where a point in the world is on the screen (null when it is behind us) */
-const flat = V();
-function onScreen(v) { flat.copy(v).project(cam); return flat.z > 1 ? null : {x: (flat.x + 1) / 2 * innerWidth, y: (1 - flat.y) / 2 * innerHeight}; }
 
-/* Travel photos: printed pictures with a white border, tilted, hanging in their own soft light. One of each trip has been
-   through the post. Pictures load only when we are near, and are let go behind us. */
-const cards = trips.flatMap(t => t.photos.map(({src, name, label}, i) => {
-  const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, uniforms: {map: {value: null}, a: {value: 0}, lift: {value: 1}, box: {value: new T.Vector2(1, .72)}},
-    vertexShader: 'uniform vec2 box;varying vec2 v;void main(){v=position.xy*(box+1.1);gl_Position=projectionMatrix*modelViewMatrix*vec4(v,0.,1.);}',
-    fragmentShader: `uniform sampler2D map;uniform vec2 box;uniform float a,lift;varying vec2 v;void main(){vec2 q=abs(v)-box*.5+.008;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.008;
-      vec3 c=texture2D(map,clamp(v/box+.5,0.,1.)).rgb*(.9+.1*smoothstep(-.7,.7,v.y));float on=1.-smoothstep(-.006,0.,d),g=max(0.,exp(-max(d,0.)*6.5)-.03)*.34*lift;
-      gl_FragColor=vec4(mix(vec3(1.,.87,.66),c*.94,on),a*max(on,g));}`}));
-  m.renderOrder = 8 + i; m.visible = false; m.frustumCulled = false; scene.add(m);
-  return {t, i, src, name, label, m, size: 1, home: V(), state: ''};
-}));
-/* A print: paper, picture, sometimes a name written underneath, and on the first of each trip a stamp and postmark */
-function print(w, h, draw, {label, stamp} = {}) {
-  const b = Math.round(Math.sqrt(w * h) * .045), foot = label ? b * 2.9 : b;
-  return canvasTex(w + b * 2, h + b + foot, (g, W, H) => {
+/* Printed photos. On the way up they hang by string from the lantern post, in its light: career photos straight, trips tilted
+   and stamped. Pictures load only when we are near, and are let go behind us. */
+const cards = [], twine = new T.MeshBasicMaterial({color: 0x6b5a44}), WARM = {value: 1};
+for (const h of hung) {
+  h.rack = new T.Group(); h.rack.visible = false; scene.add(h.rack); h.lamp = {value: V()};
+  { h.bar = new T.Mesh(new T.CylinderGeometry(.017, .023, 1, 6).rotateZ(Math.PI / 2), bark); h.rack.add(h.bar); }
+  const many = pairs.includes(h.stop) && h.photos.length > 1 ? 1 : 2;          // between two texts there is only room for one good-sized print
+  h.photos.slice(0, many).forEach(({name}, i) => {
+    const srcs = h.photos.filter((_, k) => k % many === i).map(p => p.src);          // a third and fourth photo are on the back of the first two
+    const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({transparent: true, side: T.DoubleSide, uniforms: {map: {value: null}, a: {value: 0}, lamp: h.lamp, burn: WARM, sun: dawn, wet, near: {value: 0}},
+      vertexShader: 'varying vec2 v;varying vec3 w;void main(){v=uv;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+      fragmentShader: `uniform sampler2D map;uniform vec3 lamp;uniform float a,burn,sun,wet,near;varying vec2 v;varying vec3 w;void main(){float d=distance(w,lamp);
+        vec3 l=mix(vec3(.50,.54,.60),vec3(1.,.90,.80),smoothstep(.2,.8,sun))+vec3(.62,.44,.24)*burn/(1.+1.6*d*d);gl_FragColor=vec4(texture2D(map,v).rgb*mix(min(l,vec3(1.06,1.,.95)),vec3(1.),near),a*texture2D(map,v).a);}`}));
+    m.renderOrder = 8 + i; m.visible = false; const holder = new T.Group(); holder.add(m); h.rack.add(holder);
+    const strings = h.bar ? [-1, 1].map(() => { const o = new T.Mesh(new T.CylinderGeometry(.0032, .0032, 1, 4), twine); h.rack.add(o); return o; }) : [];
+    cards.push({t: h, i, srcs, tex: [], k: 0, turn: 0, name, m, holder, strings, state: ''});
+  });
+}
+/* A print: paper, picture, and for a trip a stamp and postmark */
+function print(w, h, draw, {stamp} = {}) {
+  const b = Math.round(Math.sqrt(w * h) * .045);
+  return canvasTex(w + b * 2, h + b * 2, (g, W, H) => {
     g.fillStyle = '#efe6d6'; g.fillRect(0, 0, W, H); g.save(); g.translate(b, b); g.beginPath(); g.rect(0, 0, w, h); g.clip(); draw(g, w, h); g.restore();
-    if (label) { g.fillStyle = '#2b3442'; g.font = `500 ${b * 2.1}px Caveat,cursive`; g.textAlign = 'center'; g.fillText(label, W / 2, H - b * .85); }
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = '#f8eedf'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';          // lantern light
     if (stamp) { const s = b * 4.6, sw = s * .82, x = W - sw - b * .35, y = b * .35, tooth = s / 11, ink = (a, n) => { g.strokeStyle = `rgba(24,30,48,${a})`; g.lineWidth = n; };
       g.save(); g.translate(x + sw / 2, y + s / 2); g.rotate(.045); g.translate(-sw / 2, -s / 2); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = b * .3; g.fillStyle = '#f6efe0'; g.beginPath(); g.rect(0, 0, sw, s);
       for (let i = 0; i < 11; i++) for (const X of [0, sw]) { g.moveTo(X + tooth * .32, (i + .5) * tooth); g.arc(X, (i + .5) * tooth, tooth * .32, 0, 7, true); } for (let i = 0; i < 9; i++) for (const Y of [0, s]) { g.moveTo((i + .5) * sw / 9 + tooth * .32, Y); g.arc((i + .5) * sw / 9, Y, tooth * .32, 0, 7, true); } g.fill('evenodd'); g.shadowColor = 'transparent';
       const m = s * .1; g.fillStyle = '#8c3f2b'; g.fillRect(m, m, sw - 2 * m, s - 2 * m); g.strokeStyle = 'rgba(246,239,224,.28)'; g.lineWidth = Math.max(1, s * .008); for (let v = m * 1.6; v < s - m * 1.6; v += s * .035) { g.beginPath(); g.moveTo(m * 1.6, v); g.lineTo(sw - m * 1.6, v); g.stroke(); }
       g.fillStyle = '#8c3f2b'; g.fillRect(m, s * .4, sw - 2 * m, s * .2); g.fillStyle = '#f6efe0'; g.textAlign = 'center'; g.textBaseline = 'middle'; let px = s * .15; do g.font = `500 ${px}px Jost,sans-serif`; while (g.measureText(stamp.toUpperCase()).width > sw - 2.8 * m && --px > 6); g.fillText(stamp.toUpperCase(), sw / 2, s * .505); g.restore();
       const cx = x - s * .12, cy = y + s * .72, rad = s * .36; ink(.62, s * .016); for (const q of [1, .68]) { g.beginPath(); g.arc(cx, cy, rad * q, 0, 7); g.stroke(); } for (let i = 0; i < 4; i++) { g.beginPath(); for (let u = 0; u <= 1; u += .05) g.lineTo(cx + rad + u * s * .62, cy - rad * .55 + i * rad * .36 + Math.sin(u * 14) * s * .018); g.stroke(); } }
+    for (const e of [[0, 0, W, 3], [0, H - 3, W, 3], [0, 0, 3, H], [W - 3, 0, 3, H]]) g.clearRect(...e);          // a clear rim, so a tilted edge is drawn smooth
   });
 }
-const stamped = c => c.i === [0, 0, 1, 1, 1, 2][c.t.photos.length] && c.name;          // on a photo whose corner isn't covered by another
+const stamped = c => c.t.trip && !c.i && c.name;
 function blank(c, note) { return print(620, 440, (g, w, h) => { g.fillStyle = '#14263f'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a9c3d6'; g.lineWidth = 3; g.setLineDash([14, 11]); g.strokeRect(22, 22, w - 44, h - 44);
   g.fillStyle = '#f1f5f8'; g.textAlign = 'center'; g.textBaseline = 'middle'; const s = note ? 'Photo missing' : 'Photo: ' + c.name; let px = 50; do g.font = `400 ${px}px Fraunces,Georgia,serif`; while (g.measureText(s).width > w - 90 && --px > 18); g.fillText(s, w / 2, h / 2 - (note ? 18 : 0));
-  if (note) { g.fillStyle = '#ffb0a0'; g.font = '400 26px Jost,sans-serif'; g.fillText(note, w / 2, h / 2 + 36); } }, {label: c.label, stamp: stamped(c)}); }
+  if (note) { g.fillStyle = '#ffb0a0'; g.font = '400 26px Jost,sans-serif'; g.fillText(note, w / 2, h / 2 + 36); } }, {stamp: stamped(c)}); }
 const loader = new T.ImageLoader(), preview = /[?&]preview\b/.test(location.search);
-function mount(c, tex) { tex.colorSpace = T.NoColorSpace; tex.needsUpdate = true; c.m.material.uniforms.map.value = tex; c.ratio = Math.min(1.5, Math.max(.7, tex.image.width / tex.image.height)); c.state = 'here'; fit(c); }
-function fit(c) { const r = c.ratio || 1.39; c.m.material.uniforms.box.value.set(c.size * Math.sqrt(.72 * r), c.size * Math.sqrt(.72 / r)); }     // tall or wide, every photo gets the same amount of space
-function fetchNear(q) { for (const c of cards) { const d = Math.abs(q - c.t.stop);
-  if (d < 2.2 && !c.state) { c.state = 'coming'; if (!c.src) mount(c, blank(c));
-    else loader.load(c.src, im => { if (c.state !== 'coming') return; const s = Math.min(1, 1024 / Math.max(im.width, im.height)); mount(c, print(Math.round(im.width * s), Math.round(im.height * s), (g, w, h) => g.drawImage(im, 0, 0, w, h), {label: c.label, stamp: stamped(c)})); }, undefined, () => { if (preview) mount(c, blank(c, c.src)); else c.state = 'gone'; }); }
-  else if (d > 3.5 && c.state === 'here') { c.m.material.uniforms.map.value.dispose(); c.m.material.uniforms.map.value = null; c.state = ''; } } }
-/* Hang the photos of a trip in a loose collage, where they look right from the place we will see them */
-const HANG = {1: [[0, 0, 0, 1.75, .05]], 2: [[-.42, .08, 0, 1.25, .045], [.5, -.1, .12, 1.1, -.05]], 3: [[-.44, .1, 0, 1.3, .05], [.5, .34, -.12, 1, -.07], [.38, -.37, .16, 1.04, .035]],
-  4: [[-.5, .32, 0, 1.08, .05], [.44, .4, -.12, 1, -.06], [-.4, -.36, .14, 1, -.035], [.54, -.32, .08, 1.08, .05]],
-  5: [[-.66, .36, 0, .98, .05], [.2, .5, -.12, .92, -.05], [.86, .06, -.04, .88, .06], [-.42, -.34, .14, .94, -.045], [.42, -.42, .18, .96, .03]]};
-function arrange() {
-  cam.fov = wideLens(); cam.updateProjectionMatrix(); den?.arrange(cam.aspect, above);
-  const tan = tanV(), tall = cam.aspect < 1;
-  for (const c of cards) {
-    const t = c.t; pose(t.stop); cam.position.copy(eye); cam.lookAt(look); cam.updateMatrixWorld();
-    const n = t.photos.length, [hx, hy, hz, s, r] = HANG[n][c.i], top = Math.max(.24, above[t.stop]);
-    const far = 4 + hz, k = (tall ? Math.min(.86, (top - .1) * 1.75) * Math.min(1, cam.aspect / .46) : Math.min(1.1, cam.aspect * .72)) * (n > 3 ? .84 : 1);
-    const cx = tall ? 0 : (t.stop % 2 ? -1 : 1) * .5 * far * tan * cam.aspect, cy = (tall ? 1 - (.1 + top) : .04) * far * tan;
-    c.size = s * k; c.home.set(cx + hx * k, cy + hy * k, -far).applyMatrix4(cam.matrixWorld); c.m.quaternion.copy(cam.quaternion); c.m.rotateZ(r * 1.7); fit(c);
-  }
-  arrangeSky();
+function mount(c, tex, k) { tex.colorSpace = T.NoColorSpace; tex.needsUpdate = true; c.tex[k] = tex; if (k === c.k || c.state !== 'here') face(c, k); }
+function face(c, k) { c.k = k; c.m.material.uniforms.map.value = c.tex[k]; c.ratio = c.tex[k].image.width / c.tex[k].image.height; c.state = 'here'; hang(c.t); }
+/* The forest draws itself with fewer pixels on slower devices, which would blur the photos. So while we stand still, the print itself is laid over
+   its place in the forest, as sharp as the screen can show it. */
+const flat = document.createElement('div'); flat.id = 'prints'; flat.setAttribute('aria-hidden', 'true'); canvas.after(flat);
+const corners = [[-.5, .5], [.5, .5], [.5, -.5], [-.5, -.5]], corner = V(), spots4 = (c, view) => corners.map(([x, y]) => { corner.set(x, y, 0).applyMatrix4(c.m.matrixWorld).project(view); return {x: (corner.x + 1) / 2 * innerWidth, y: (1 - corner.y) / 2 * innerHeight}; });
+/* The print at exactly the size it is shown, shrunk with care. Shrinking it afresh in every frame makes fine details flicker. */
+function sized(c) {
+  const src = c.tex[c.k].image, key = [c.k, innerWidth, innerHeight, devicePixelRatio, c.wide.toFixed(3)].join(); if (c.sized?.key === key && c.sized.src === src) return c.sized.paper;
+  const turn = c.m.scale.x; c.m.scale.x = c.wide; c.m.updateWorldMatrix(true, false); glance(c.t.stop); const q = spots4(c, probe), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y); c.m.scale.x = turn;
+  const k = Math.min(1, Math.max(far(q[0], q[1]) / src.width, far(q[1], q[2]) / src.height) * devicePixelRatio), paper = document.createElement('canvas'); paper.width = Math.round(src.width * k); paper.height = Math.round(src.height * k);
+  const g = paper.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, paper.width, paper.height); c.sized = {key, src, paper}; return paper;
 }
-/* How far the dawn has come at each summit stop. By the bag it is night again, and the lantern does the work. */
-const day = j => j <= view ? .07 : j === view + 1 ? .8 : j === still ? 0 : j === done ? .27 : isThing(j) ? .03 : 1;
-const dayAt = q => { const k = Math.min(last - 1, Math.floor(q)), g = isThing(k + 1) && !isThing(k) ? ss(q - k, .05, .6) : ss(q - k, .05, .95); return day(k) + (day(k + 1) - day(k)) * g; };
+/* still: 0 as we arrive, when the print moves with the forest, to 1 when we stand there. Then it doesn't move at all, though the forest goes on breathing. */
+function lay(c, on, q, still) {
+  const paper = on ? sized(c) : null;
+  if (c.paper !== paper) { c.paper?.remove(); c.paper = paper; if (paper) flat.append(paper); }
+  c.m.visible = !on && c.state === 'here'; if (!on) return;
+  c.m.updateWorldMatrix(true, false); glance(q); const now = spots4(c, cam), calm = spots4(c, probe), t = onto(calm.map((p, n) => ({x: now[n].x + (p.x - now[n].x) * still, y: now[n].y + (p.y - now[n].y) * still})), paper.width, paper.height);
+  if (c.laid !== t || c.on !== paper) { paper.style.zIndex = c.i; paper.style.transform = t; c.laid = t; c.on = paper; }
+}
+function fetchNear(q) { for (const c of cards) { const d = Math.abs(q - c.t.stop);
+  if (d < 2.2 && !c.state) { c.state = 'coming'; c.srcs.forEach((src, k) => { if (!src) mount(c, blank(c), k);
+    else loader.load(src, im => { if (!c.state || c.tex[k]) return; const s = Math.min(1, 1024 / Math.max(im.width, im.height)); mount(c, print(Math.round(im.width * s), Math.round(im.height * s), (g, w, h) => g.drawImage(im, 0, 0, w, h), {stamp: stamped(c)}), k); }, undefined, () => { if (preview) mount(c, blank(c, src), k); }); }); }
+  else if (d > 3.5 && c.state === 'here') { lay(c, false); c.tex.forEach(x => x?.dispose()); c.tex = []; c.sized = null; c.k = c.turn = 0; c.m.material.uniforms.map.value = null; c.state = ''; } } }
+/* Every few seconds, while we stand at the stop, a print with another photo on its back turns round to show it */
+const TURN = .8, STAY = 4;
+function turned(c, q, t) {
+  if (c.srcs.length < 2 || Math.abs(q - c.t.stop) > .06) { c.next = 0; c.turn = 0; return 0; }
+  c.next ||= t + STAY + c.i * .3; if (t < c.next) return 0;
+  const a = (t - c.next) / TURN, k = (c.k + 1) % c.srcs.length;
+  if (!c.turn) { if (!c.tex[k]) { c.next = t + .5; return 0; } if (a >= .5) { c.turn = 1; face(c, k); } }          // edge on: the moment to change
+  if (a >= 1) { c.turn = 0; c.next += STAY + TURN; if (c.next < t) c.next = t + STAY; return 0; }
+  const e = a * a * (3 - 2 * a) * Math.PI; return c.turn ? e - Math.PI : e;
+}
+/* Put a stop's photos where they belong. Tall or wide, every photo gets the same amount of paper. */
+function hang(h) {
+  const mine = cards.filter(c => c.t === h), n = mine.length, s = side(h.stop) < 0 ? 1 : -1, tall = cam.aspect < 1, clip = r => Math.min(1.7, Math.max(.6, r));
+  const z = lampZ(h.stop), px = pathX(z) + side(h.stop), y = land(px, z), at = stand[h.stop];
+  h.rack.position.set(px, y, z + .06); h.rack.rotation.y = Math.atan2(pathX(at) - px, at - z) * .8; h.rack.updateMatrixWorld(); lampAt(h.stop, h.lamp.value);
+  /* The biggest that fits between the words, the edge of the screen and the buttons. It moves aside from the post if it has to. */
+  const GAPS = .10, top = HOOK, [l, r, b] = h.free || [.05, .95, .85]; glance(h.stop);
+  const shape = mine.map(c => clip(c.ratio || 1.39)), high = shape.map(a => Math.min(n > 1 ? 1.0 : 1.3, (n > 1 ? 1.34 : 1.55) / a)), wide = shape.reduce((a, q, i) => a + q * high[i], 0) + (n - 1) * GAPS;
+  const xAt = v => seenBy(h.rack, v, top - .5).x, yAt = v => seenBy(h.rack, 0, v).y, per = xAt(.5) - xAt(-.5), room = (r - l) / per, tallest = Math.max(...high);
+  let deep = top - .05; while (deep > .3 && yAt(top - deep) > b) deep -= .02;
+  const f = Math.min(1, room / wide, deep / tallest), all = wide * f, left = (l - xAt(0)) / per + all / 2, right = (r - xAt(0)) / per - all / 2, mid = Math.min(right, Math.max(left, .28 * s));
+  h.bar.scale.x = Math.max(all * .94, .8); h.bar.position.set(mid, HOOK + .07, 0); h.bar.rotation.z = .012 * s; let x = mid - all / 2;
+  mine.forEach((c, i) => {
+    const hh = high[i] * f, w = hh * shape[i], cx = x + w / 2, tilt = h.trip ? (i ? -.05 : .04) : 0; c.wide = w; c.m.scale.set(w, hh, 1); c.m.position.set(0, -hh / 2, 0); c.holder.position.set(cx, top, .05 + .02 * i); c.holder.rotation.z = tilt;
+    c.strings.forEach((o, e) => { const X = cx + (e ? 1 : -1) * w * .36, y0 = top + Math.sin(tilt) * (e ? 1 : -1) * w * .36 - .012, y1 = HOOK + .07; o.scale.y = Math.max(.01, y1 - y0); o.position.set(X, (y0 + y1) / 2, .045); });
+    x += w + GAPS;
+  });
+}
+/* Where a point beside a lantern post would be on the screen (0 to 1 each way) as we stand at a stop */
+const probe = new T.PerspectiveCamera(), dot = V();
+function glance(q) { pose(q); probe.fov = lens; probe.aspect = cam.aspect; probe.position.copy(eye); probe.lookAt(look); probe.updateMatrixWorld(); probe.updateProjectionMatrix(); }
+function seenBy(o, x, y) { dot.set(x, y, .07).applyMatrix4(o.matrixWorld).project(probe); return {x: (dot.x + 1) / 2, y: (1 - dot.y) / 2}; }
+function arrange() {
+  cam.fov = wideLens(); cam.clearViewOffset(); cam.updateProjectionMatrix(); den?.arrange(cam.aspect);
+  hung.forEach(hang);
+  /* the flag stands by the sunrise, clear of the words */
+  standAt(view); const tall = cam.aspect < 1; place(tall ? .74 : -.93, 0, tall ? 7 : 6.4, flag.position); flag.position.y = land(flag.position.x, flag.position.z); flag.rotation.y = -EAST + .3;
+  if (things.length) { const z = lampZ(0) - (tall ? 2.6 : 1), x = pathX(lampZ(0)) + side(0) - (tall ? 1.52 : 1.25); empty.position.set(x, land(x, z), z); empty.rotation.y = -.35; }
+}
+/* How far the dawn has come. By the bag it is night again, and the lantern does the work. */
+const day = j => j === view ? .8 : .03;
+const dayAt = q => { const k = Math.min(last - 1, Math.floor(q)); return day(k) + (day(k + 1) - day(k)) * ss(q - k, .05, k === view ? .6 : .95); };
+let scrolled = 0;
+/* The lantern's flame: 0 is out, as on the home page, 1 is lit, and for a moment more than 1 as it bursts into light.
+   On the home page we also look a little to one side, so the lantern hangs clear: between the words and the photo, or on a phone beside my name or beside the photo. */
+let wick = 1; const ASIDE = {wide: [-.39, 0], tall: [.30, -.085], small: [-.20, .25]}, up1 = V(0, 1, 0);
 function frame(t, q, sx, sy, sky = {wet: 0, fall: 0}) {
-  const w = sky.wet, up = ss(q, view - .5, view - .06), light = q <= view ? .07 * up : dayAt(q);
+  const w = sky.wet, up = ss(q, view - .5, view - .06), light = q <= view ? .07 * up + .73 * ss(q, view - .34, view) : dayAt(q);
   wet.value = w; open.value = up; dawn.value = light;
   scene.fog.density = (DRY + WETTER * w) * (1 - .66 * up); scene.fog.color.setRGB(up, light, 0, T.SRGBColorSpace);      // the mist shader reads these two numbers
-  heavens(t, q, up, light, sky.stars || 0);
+  heavens(t, q, up, light);
   rain.visible = sky.fall > .002; rain.material.uniforms.fall.value = sky.fall;
   dusk.intensity = 1.05 - .55 * w + .75 * light; dusk.color.setHex(0x86a9cc).lerp(warm, light * .75);
   const sun = ss(light, .25, 1); moon.intensity = (1.7 - 1.6 * w) * (1 - ss(light, .07, .3)) + 2.1 * sun; moon.color.setHex(sun ? 0xffb987 : 0xbcd8f0);
@@ -432,37 +450,42 @@ function frame(t, q, sx, sy, sky = {wet: 0, fall: 0}) {
   pose(q); eye.y += bob;
   const sway = 1 - .93 * close; eye.x += (sx * .28 + Math.sin(t * .4) * .03) * sway; eye.y += (-sy * .12 + Math.sin(t * .55) * .025) * sway;
   cam.position.copy(eye); cam.lookAt(look); if (Math.abs(cam.fov - lens) > .001) { cam.fov = lens; cam.updateProjectionMatrix(); }
+  if (!wick) { const [turn, tilt] = ASIDE[cam.aspect >= 1 ? 'wide' : innerHeight > 700 ? 'tall' : 'small']; cam.rotateX(tilt); cam.rotateOnWorldAxis(up1, turn); cam.updateMatrixWorld(); }
+  if (scrolled && q > view) cam.setViewOffset(innerWidth, innerHeight, 0, scrolled, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset();      // a long bag stop on a phone scrolls, and its things scroll with it
 
   const kk = Math.min(k, view - 1), ff = k > kk ? 1 : f, lit = ss(ff, .45, .96), fl = 1 + .07 * Math.sin(t * 9.1) + .05 * Math.sin(t * 14.7 + 1) + .04 * Math.sin(t * 3.3);
-  const gutter = Math.max(0, Math.sin(t * 1.7) * Math.sin(t * .53 + 1)), burn = (1 - w * (.56 + .16 * gutter)) * (1 - .55 * light);   // in the rain it burns low, never below about a quarter
+  const gutter = Math.max(0, Math.sin(t * 1.7) * Math.sin(t * .53 + 1)), burn = (1 - w * (.56 + .16 * gutter)) * (1 - .55 * light) * wick, alight = Math.min(1, wick);   // in the rain it burns low, never below about a quarter
   for (const l of lanterns) l.want = false;
-  for (let j = Math.max(1, kk); j <= Math.min(view, kk + 3); j++) {
-    if (tripAt(j)) continue;
-    const pool = side(j) < 0 ? [0, 2] : [1, 3], l = lanterns[pool[(j - 1 >> 1) % 2]], v = j <= kk ? 1 : j === kk + 1 ? .22 + .78 * lit : .2;
+  for (let j = kk; j <= Math.min(view, kk + 3); j++) {
+    const pool = side(j) < 0 ? [0, 2] : [1, 3], l = lanterns[j === view ? 4 : pool[(j >> 1) % 2]], v = j <= kk ? 1 : j === kk + 1 ? .22 + .78 * lit : .2;
     if (l.j !== j) { l.j = j; const lz = lampZ(j), x = pathX(lz) + side(j); l.g.position.set(x, land(x, lz), lz); }
     const dist = z - lampZ(j), far = (1 - ss(dist, 42, 60)) * (1 - .92 * w * ss(dist, 8, 20)); l.want = far > 0;
-    l.halo.scale.setScalar((1.5 + 2.3 * v * burn) * (.96 + .04 * fl)); l.halo.material.opacity = Math.min(1, .7 + .3 * v) * far * (.35 + .65 * burn); l.glass.material.opacity = (.45 + .35 * v) * far * (.4 + .6 * burn); l.flame.material.opacity = far; l.L.rotation.z = Math.sin(t * .9 + j) * .035;
+    l.halo.scale.setScalar((1.5 + 2.3 * v * burn) * (.96 + .04 * fl)); l.halo.material.opacity = Math.min(1, .7 + .3 * v) * far * (.35 + .65 * burn) * alight; l.glass.material.opacity = (.45 + .35 * v) * far * (.4 + .6 * burn) * (.12 + .88 * alight); l.flame.material.opacity = far * alight; l.L.rotation.z = Math.sin(t * .9 + j) * .035;
   }
   for (const l of lanterns) l.g.visible = l.want;
   /* Light one is the lantern we are walking to; light two fades out behind us, then picks up the next one on */
   const leaving = 1 - ss(ff, .3, .68), passing = ff < .7;
-  lampAt(kk + 1, here); lampAt(passing ? Math.max(1, kk) : Math.min(view, kk + 2), there);
-  lights[0].position.copy(here); lights[0].intensity = 15 * (.22 + .78 * lit) * fl * burn * (tripAt(kk + 1) ? .55 : 1) * (1 - .72 * close);
-  lights[1].position.copy(there); lights[1].intensity = passing ? (kk ? 15 * leaving * fl * burn : 0) : kk + 2 <= view ? 15 * .2 * ss(ff, .7, 1) * fl : 0;
-  const pu = puffs.material.uniforms; pu.warm.value = (.12 + .75 * lit) * fl * burn; pu.warm2.value = passing && kk ? .87 * leaving * fl * burn : 0;
+  lampAt(kk + 1, here); lampAt(passing ? kk : Math.min(view, kk + 2), there);
+  lights[0].position.copy(here); lights[0].intensity = 15 * (.22 + .78 * lit) * fl * burn * (1 - .72 * close);
+  lights[1].position.copy(there); lights[1].intensity = passing ? 15 * leaving * fl * burn : kk + 2 <= view ? 15 * .2 * ss(ff, .7, 1) * fl : 0;
+  const pu = puffs.material.uniforms; pu.warm.value = (.12 + .75 * lit) * fl * burn; pu.warm2.value = passing ? .87 * leaving * fl * burn : 0;
 
   for (const b of beams) { const n = Math.max(0, Math.ceil((b.userData.z - z + 5) / 39)), bz = b.userData.z - 39 * n, d = z - bz; b.position.set(b.userData.x + pathX(bz), 6.5 - bz * .012, bz); b.material.opacity = (.075 + .035 * Math.sin(t * .25 + b.userData.k * 1.7)) * ss(d, 5, 9) * (1 - ss(d, 36, 43)) * (1 - w) * (1 - up); }
   fetchNear(q);
+  WARM.value = fl * burn; empty.visible = !!wick && q < 1.2 && empty.children.length > 0;
+  for (const h of hung) h.rack.visible = !!wick && q - h.stop < .9 && h.stop - q < 1.6 && !(h.box.classList.contains('inline'));
   for (const c of cards) {
-    const near = c.state === 'here' && Math.abs(q - c.t.stop) < 1.05; c.m.visible = near; if (!near) continue;
-    c.m.position.copy(c.home); c.m.position.y += Math.sin(t * .5 + c.i * 2) * .018;
-    const d = c.home.distanceTo(cam.position), a = (1 - ss(d, 11, 17)) * ss(d, .9, 2), u = c.m.material.uniforms;
-    u.a.value = a; u.lift.value = 1 + .12 * Math.sin(t * .7 + c.i);
+    c.m.visible = c.state === 'here'; if (!c.m.visible || !c.t.rack.visible) { lay(c, false); continue; }
+    const off = Math.abs(q - c.t.stop); c.m.material.uniforms.near.value = 1 - ss(off, .06, .5);
+    const d = c.t.rack.position.distanceTo(cam.position); c.m.material.uniforms.a.value = 1 - ss(d, 12, 20);
+    const still = 1 - ss(off, 0, .05), wind = 1 - still;
+    { const go = turned(c, q, t); c.m.rotation.set(Math.sin(t * .8 + c.i * 2 + c.t.stop) * .025 * wind, Math.sin(t * .5 + c.i * 3) * .04 * wind, 0); c.m.scale.x = c.wide * Math.max(.004, Math.abs(Math.cos(go))); }      // a breath of wind
+    lay(c, off < .05, q, still);
   }
   gl.render(scene, cam);
   if (den && q > view - 1.1) { den.frame(q, t, fl * burn, light); den.draw(cam, close); }      // the bag has its own lights and shadows
 }
-function size() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(dpr); gl.setSize(w, h, false); cam.aspect = w / h; for (const l of lanterns) l.j = 0; for (const m of [dust, stars, hopes, thread]) m.material.uniforms.h.value = h * dpr; arrange(); }
+function size() { const w = innerWidth, h = innerHeight; gl.setPixelRatio(dpr); gl.setSize(w, h, false); cam.aspect = w / h; for (const l of lanterns) l.j = -1; for (const m of [dust, stars]) m.material.uniforms.h.value = h * dpr; arrange(); }
 size(); addEventListener('resize', size);
 
 /* Slower devices get a softer picture instead of a jerky one: fewer pixels first, then thinner grass, then fewer trees */
@@ -477,6 +500,9 @@ function pace(ms) {
   slow = 0; seen = 0;
 }
 gl.compile(scene, cam);
-const packed = things.length ? pack() : Promise.resolve(); if (things.length && begin > view - 3) await packed.catch(() => {}); packed.catch(err => { lost = true; console.warn('The bag could not be made, so its words are shown without it.', err); });
-return {frame, pace, arrange, onScreen, packed, get den() { return den; }, get ready() { return !things.length || !!den || lost; }, wishAt, backAt, rise, hold: false, settle(q) { const z = camZ(q); turning = q > view - .5; grow(z, true); drift(z); fetchNear(q); }, info: gl.info};
+const packed = things.length ? pack() : Promise.resolve(); packed.catch(err => { lost = true; started(); console.warn('The bag could not be made, so its words are shown without it.', err); });
+if (things.length) await (begin > view - 3 ? packed.catch(() => {}) : begin < 1 ? unpacked : 0);
+const point = new T.Vector3(), seenAt = (o, v) => { point.copy(v).applyMatrix4(o.matrixWorld).project(cam); return {x: (point.x + 1) / 2 * innerWidth, y: (1 - point.y) / 2 * innerHeight}; };
+return {frame, pace, arrange, packed, seenAt, get den() { return den; }, get ready() { return !things.length || !!den || lost; }, set scroll(v) { scrolled = v; }, set lamp(v) { wick = v; },
+  flame() { glance(0); lampAt(0, dot).project(probe); return [(dot.x + 1) / 2 * innerWidth, (1 - dot.y) / 2 * innerHeight]; }, hold: false, settle(q) { const z = camZ(q); turning = q > view - .5; grow(z, true); drift(z); fetchNear(q); }, info: gl.info};
 }

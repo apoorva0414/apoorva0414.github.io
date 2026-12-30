@@ -19,10 +19,9 @@ Then open one of these:
 ## What to edit
 | To change | Edit |
 |---|---|
-| Human details, Langkawi, the bag, travels, the postcard line, what I still want to do | `content.js` (notes in the file explain each line), with pictures in `photos/` |
+| Photos on the climb, Langkawi, the bag, my trips, the wishes in the notebook (and the ones crossed out) | `content.js` (notes in the file explain each line), with pictures in `photos/` |
 | Any other words | `index.html`: each stop is one `<section>`, in walking order |
-| CV | put a file called `cv.pdf` in this folder |
-| Email | `index.html` (search for the address: the Contact section and the envelope panel) and `EMAIL` near the top of `trail.js` |
+| Email | `index.html` (search for the address: it's in the Get in touch panel) and `EMAIL` near the top of `trail.js` |
 
 The contact form opens the visitor's own email app. To send straight from the page instead, make a form at formspree.io and add `action="https://formspree.io/f/your-form-id" method="POST"` to `<form id="contactForm">`.
 
@@ -32,4 +31,5 @@ The contact form opens the visitor's own email app. To send straight from the pa
 - `trail.js`: moving between stops, going back, the progress marker, the panels and the form
 - `fill.js`: weaves `content.js` into the walk
 - `forest.js`: the 3D world, using three.js (our own copy, in `vendor/`)
-- `bag.js`: the backpack at the summit and what comes out of it
+- `bag.js`: the backpack and what comes out of it
+- `assets/bag/`: pictures of the bag's objects, for the version without 3D
