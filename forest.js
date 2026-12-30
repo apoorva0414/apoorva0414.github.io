@@ -389,13 +389,15 @@ function fetchNear(q) { for (const c of cards) { const d = Math.abs(q - c.t.stop
   if (d < 2.2 && !c.state) { c.state = 'coming'; c.srcs.forEach((src, k) => { if (!src) mount(c, blank(c), k);
     else loader.load(src, im => { if (!c.state || c.tex[k]) return; const s = Math.min(1, 1024 / Math.max(im.width, im.height)); mount(c, print(Math.round(im.width * s), Math.round(im.height * s), (g, w, h) => g.drawImage(im, 0, 0, w, h), {stamp: stamped(c)}), k); }, undefined, () => { if (preview) mount(c, blank(c, src), k); }); }); }
   else if (d > 3.5 && c.state === 'here') { lay(c, false); c.tex.forEach(x => x?.dispose()); c.tex = []; c.sized = null; c.k = c.turn = 0; c.m.material.uniforms.map.value = null; c.state = ''; } } }
-/* Every few seconds, while we stand at the stop, a print with another photo on its back turns round to show it */
-const TURN = .8, STAY = 4;
-function turned(c, q, t) {
+/* Every two seconds, from the moment we reach the stop, a print with another photo on its back turns round to show it.
+   This runs on real time: the forest's own clock falls behind when a device is busy, which made the first wait drag. */
+const TURN = .6, STAY = 1.4;
+function turned(c, q) {
+  const t = performance.now() / 1000;
   if (c.srcs.length < 2 || Math.abs(q - c.t.stop) > .06) { c.next = 0; c.turn = 0; return 0; }
-  c.next ||= t + STAY + c.i * .3; if (t < c.next) return 0;
+  c.next ||= t + STAY + TURN + c.i * .3; if (t < c.next) return 0;
   const a = (t - c.next) / TURN, k = (c.k + 1) % c.srcs.length;
-  if (!c.turn) { if (!c.tex[k]) { c.next = t + .5; return 0; } if (a >= .5) { c.turn = 1; face(c, k); } }          // edge on: the moment to change
+  if (!c.turn) { if (!c.tex[k]) { c.next = t + .1; return 0; } if (a >= .5) { c.turn = 1; face(c, k); } }          // edge on: the moment to change
   if (a >= 1) { c.turn = 0; c.next += STAY + TURN; if (c.next < t) c.next = t + STAY; return 0; }
   const e = a * a * (3 - 2 * a) * Math.PI; return c.turn ? e - Math.PI : e;
 }
@@ -480,7 +482,7 @@ function frame(t, q, sx, sy, sky = {wet: 0, fall: 0}) {
     const off = Math.abs(q - c.t.stop); c.m.material.uniforms.near.value = 1 - ss(off, .06, .5);
     const d = c.t.rack.position.distanceTo(cam.position); c.m.material.uniforms.a.value = 1 - ss(d, 12, 20);
     const still = 1 - ss(off, 0, .05), wind = 1 - still;
-    { const go = turned(c, q, t); c.m.rotation.set(Math.sin(t * .8 + c.i * 2 + c.t.stop) * .025 * wind, Math.sin(t * .5 + c.i * 3) * .04 * wind, 0); c.m.scale.x = c.wide * Math.max(.004, Math.abs(Math.cos(go))); }      // a breath of wind
+    { const go = turned(c, q); c.m.rotation.set(Math.sin(t * .8 + c.i * 2 + c.t.stop) * .025 * wind, Math.sin(t * .5 + c.i * 3) * .04 * wind, 0); c.m.scale.x = c.wide * Math.max(.004, Math.abs(Math.cos(go))); }      // a breath of wind
     lay(c, off < .05, q, still);
   }
   gl.render(scene, cam);

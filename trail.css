@@ -149,6 +149,8 @@ button,.btn{white-space:nowrap}#go{white-space:normal}
 .walk .stop{position:fixed;pointer-events:none;text-shadow:0 1px 22px rgba(4,10,20,.8),0 0 4px rgba(4,10,20,.45);width:min(430px,42vw);top:50%;translate:0 -54%;max-height:calc(100dvh - 170px)}
 .walk .stop :is(a,button,input,textarea){pointer-events:auto}
 .walk .stop[hidden]{display:none}
+/* While the page is loading: only the home page, or nothing yet when the address leads straight to a stop */
+.starting :is(main,.step,#bar,#marker),.starting.away #home{visibility:hidden}
 .walk .stop.right{left:52%}
 .walk .stop.left{right:54%}
 .walk .wide .bring{font-size:19px;gap:18px 44px;margin-top:12px}

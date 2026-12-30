@@ -67,13 +67,15 @@ function measure() {
     s.classList.remove('measuring'); s.hidden = was;
   });
 }
-/* Photos under a heading take turns, at the same pace as the prints on the posts */
+/* Photos under a heading take turns, at the same pace as the prints on the posts: every two seconds, counted from when we arrive */
+const EACH = 2000; let turnsAt = 0, turnsFor = -1;
 setInterval(() => {
-  if (!walkMode() || walking || jumping || home || document.hidden || panel()) return;
-  const all = [...stops[at()].querySelectorAll('.pictures>*')]; if (all.length < 2 || !stops[at()].classList.contains('inline')) return;
+  const j = !walkMode() || walking || jumping || home || document.hidden || panel() || !stops[at()].classList.contains('inline') ? -1 : at(), now = performance.now();
+  if (j !== turnsFor) { turnsFor = j; turnsAt = now + EACH; } if (j < 0 || now < turnsAt) return;
+  const all = [...stops[j].querySelectorAll('.pictures>*')]; if (all.length < 2) return;
   const n = all.findIndex(e => e.classList.contains('on')), next = all[(n + 1) % all.length]; if (next.tagName === 'IMG' && !next.complete) return;
-  all[n]?.classList.remove('on'); next.classList.add('on');
-}, 4000);
+  all[n]?.classList.remove('on'); next.classList.add('on'); turnsAt = Math.max(turnsAt + EACH, now + EACH / 2);
+}, 50);
 /* Keyboard users can tab into a text that needs scrolling */
 const tabbable = () => stops.forEach(s => s.classList.contains('scrolls') ? s.tabIndex = 0 : s.removeAttribute('tabindex'));
 
@@ -354,7 +356,7 @@ else {
   stops.forEach(s => s.hidden = true); p = to = left = start;
   history.replaceState({n: depth}, '', address(begin));
   measure(); tabbable(); document.fonts?.ready.then(() => { measure(); tabbable(); world?.arrange(); });
-  controls(); words();
+  controls(); words(); root.classList.remove('starting', 'away');
   addEventListener('resize', () => { measure(); tabbable(); world?.arrange(); });
   let mx = 0, my = 0, sx = 0, sy = 0;
   addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; } });

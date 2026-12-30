@@ -17,12 +17,14 @@
   var ok = false;
   try { ok = !!document.createElement('canvas').getContext('webgl2'); } catch (e) {}
   if (ok && !matchMedia('(prefers-reduced-motion:reduce)').matches && !/[?&]plain\b/.test(location.search)) {
-    document.documentElement.classList.add('walk');
+    /* "starting" keeps the other stops out of sight until trail.js has put each in its place. If that never happens, the ordinary page takes over. */
+    var root = document.documentElement; root.classList.add('walk', 'starting'); if (location.hash.length > 1) root.classList.add('away');
+    window.giveUp = function () { if (root.classList.contains('starting')) root.classList.remove('walk', 'starting', 'away'); }; setTimeout(giveUp, 15000);
     ['vendor/three-0.170.0.module.min.js', 'forest.js'].forEach(function (u) { var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; document.head.append(l); });
   }
 })();
 </script>
-<link rel="stylesheet" href="trail.css">
+<link rel="stylesheet" href="trail.css?v=2">
 <noscript><style>#bar,#back,#mail,#marker,#map,#shut,.closer,.act,#peek,#hello{display:none!important}#cv,#touch{display:block;position:static;margin:0 auto 60px;max-height:none}</style></noscript>
 </head>
 <body>
@@ -200,6 +202,6 @@
 <!-- One postcard, made bigger -->
 <dialog id="bigger" aria-label="Postcard"><button class="closer" aria-label="Close"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><div id="held"></div></dialog>
 
-<script type="module" src="trail.js"></script>
+<script type="module" src="trail.js?v=2" onerror="window.giveUp && giveUp()"></script>
 </body>
 </html>
