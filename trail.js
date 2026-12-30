@@ -132,6 +132,7 @@ function notebook(before) {
 /* ---------- Moving ----------
    One action, one stop. While a glide is under way, more of the same is ignored, and the opposite turns us round. */
 const panel = () => document.querySelector('dialog[open]');
+let homeFrom = null;                       // the stop where someone pressed the home button: the browser's Back returns there
 let focused = null, want = null;            // the button someone pressed, so keyboard users keep their place; a further stop the browser's buttons asked for
 function glide(dest) {
   const turning = walking, dir = Math.sign(dest - p);
@@ -175,7 +176,7 @@ const FLAME = [[0, 0], [.18, .8], [.34, .25], [.5, .6], [.62, .3], [1, 1]];     
 async function light() {
   if (jumping) return;
   focused = document.activeElement === $('light') ? $('go') : null;
-  await blacken(); home = false; words(); await play(420, () => {}); await ready;
+  homeFrom = null; await blacken(); home = false; words(); await play(420, () => {}); await ready;
   if (!walkMode()) return;
   $('prints').style.transition = 'none';                  // the photo is there with the first light, never after it
   world.lamp = 1; world.settle(p = to = left = 0); const [x, y] = world.flame(), far = Math.hypot(innerWidth, innerHeight) * 1.6;
@@ -191,7 +192,7 @@ async function light() {
 }
 async function douse() {
   if (jumping) return;
-  const byKey = document.activeElement === $('back'); glow.style.cssText = ''; jumping = true; walking = settling = false; words(); await blacken(); if (!walkMode()) return;
+  const byKey = [$('back'), $('start')].includes(document.activeElement); glow.style.cssText = ''; jumping = true; walking = settling = false; words(); await blacken(); if (!walkMode()) return;
   p = to = left = 0; home = true; if (world) { world.lamp = 0; world.settle(0); }
   jumping = false; arrive(); if (byKey) $('light').focus({preventScroll: true}); dark.style.pointerEvents = 'none';
   await play(450, k => { if (!jumping) dark.style.opacity = 1 - k; }); if (!jumping) dark.style.cssText = '';
@@ -208,7 +209,7 @@ function controls() {
   const end = at() === LAST || at() === VIEW;
   $('bar').classList.remove('gliding');
   $('go').textContent = !at() ? 'Climb with me' : at() > VIEW ? 'Keep rummaging' : 'Walk on';
-  $('go').hidden = end; $('back').hidden = home; root.classList.toggle('athome', home);
+  $('go').hidden = end; $('back').hidden = $('start').hidden = home; root.classList.toggle('athome', home);
   if (focused) { (focused.hidden ? (end ? $('back') : $('go')) : focused).focus({preventScroll: true}); focused = null; }
   mark(here());
 }
@@ -233,6 +234,7 @@ addEventListener('popstate', e => {
   const moved = n - depth; depth = n;
   if (open) { open.close(); return; }
   if (!walkMode() || jumping || !moved) return;
+  if (moved < 0 && home && homeFrom !== null) { const j = homeFrom; homeFrom = null; jump(j, true); return; }
   if (moved < 0 && home) { history.go(-(n + 1)); return; }                          // Back on the home page leaves, as it should
   const target = Math.min(LAST, Math.max(-1, (want ?? (walking ? to : here())) + moved));           // several quick presses: each stop in turn, none skipped
   if (walking && target === to) return;
@@ -260,8 +262,8 @@ $('dots').innerHTML = stops.map((s, j) => `<i${j > VIEW ? ' class="extra"' : ''}
 const lines = j => { const all = [...stops[j].querySelectorAll('[data-menu]')]; return (all.length ? all : [stops[j]]).map(e => ({j, id: e.id, name: e.dataset.menu || e.dataset.title})); };
 const every = stops.flatMap((_, j) => lines(j)), DETOUR = find('detour'), away = o => o.j === DETOUR || o.id === 'trips';
 const link = (o, name, cls = '') => `<a${cls} href="#${o.id}" data-j="${o.j}">${esc(name)}</a>`;
-const group = (title, list, first = '') => list.length ? `<section><h3>${link(list[0], title)}</h3><ol>${first}${list.map(o => `<li>${link(o, o.name, ' class="to"')}</li>`).join('')}</ol></section>` : '';
-$('places').innerHTML = group('Chapters', every.filter(o => o.j <= VIEW && !away(o)), `<li>${link({id: 'home', j: -1}, 'Home', ' class="to"')}</li>`) + '<div>' + group('The bag', every.filter(o => o.j > VIEW && !away(o))) + group('Travels', every.filter(away)) + '<section><h3><a href="#touch" data-touch>Get in touch</a></h3></section></div>';
+const group = (title, list) => list.length ? `<section><h3>${link(list[0], title)}</h3><ol>${list.map(o => `<li>${link(o, o.name, ' class="to"')}</li>`).join('')}</ol></section>` : '';
+$('places').innerHTML = group('Chapters', every.filter(o => o.j <= VIEW && !away(o))) + '<div>' + group('The bag', every.filter(o => o.j > VIEW && !away(o))) + group('Travels', every.filter(away)) + '<section><h3><a href="#touch" data-touch>Get in touch</a></h3></section></div>';
 function mark(n) {
   $('dots').classList.toggle('inbag', n > VIEW);
   [...$('dots').children].forEach((d, j) => { d.className = (j > VIEW ? 'extra ' : '') + (j === n ? 'here' : j < n ? 'past' : ''); });
@@ -278,6 +280,7 @@ if ($('again')) $('again').onclick = () => jump(VIEW);
 
 /* ---------- Tap, scroll, swipe, arrow keys ---------- */
 $('light').onclick = () => walkMode() ? step(1) : stops[0].scrollIntoView(); $('go').onclick = () => step(1); $('back').onclick = () => step(-1);
+$('start').onclick = () => { if (!walkMode()) { scrollTo(0, 0); return; } if (jumping) return; homeFrom = walking ? to : at(); jump(-1); };
 $('world').addEventListener('click', e => {
   if (!walking && performance.now() - landed < 700) return;                       // a leftover tap from the last glide
   if (!home) step(1);                                                             // on the home page, only the button lights the lamp
@@ -343,7 +346,7 @@ function plain() {
   const n = at(), was = walkMode(); root.classList.remove('walk', 'athome'); $('world').remove(); $('home').hidden = false; dark.remove(); loaded(); walking = settling = jumping = false;
   stops.forEach(s => { s.hidden = false; s.style.cssText = ''; s.classList.remove('scrolls', 'long', 'inline'); s.removeAttribute('tabindex'); const pics = hung.some(h => h.box === s) && s.querySelector('.pictures'); if (pics) s.append(pics); });
   document.querySelectorAll('.step').forEach(b => b.hidden = true); $('veil').remove();
-  const seen = () => { let n = -1; stops.forEach((s, j) => { if (s.getBoundingClientRect().top < innerHeight * .5) n = j; }); if (scrollY + innerHeight > document.body.scrollHeight - 4) n = LAST; mark(n); };
+  const seen = () => { let n = -1; stops.forEach((s, j) => { if (s.getBoundingClientRect().top < innerHeight * .5) n = j; }); if (scrollY + innerHeight > document.body.scrollHeight - 4) n = LAST; mark(n); $('start').hidden = n < 0; };
   addEventListener('scroll', seen, {passive: true}); seen();
   if (was && n) stops[n].scrollIntoView();
   else if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
